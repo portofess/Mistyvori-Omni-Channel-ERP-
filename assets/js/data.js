@@ -97,7 +97,7 @@ window.MistyvoriData = (function () {
 
     inboundOrders: [
       {
-        id: 'PO-MV-2026-041', batchCode: 'BTH-2612-AZT-01', vendorId: 'VND-01', vendorName: 'Konveksi Berkah Textile',
+        id: 'PO2026004', batchCode: 'BTH-2612-AZT-01', vendorId: 'VND-01', vendorName: 'Konveksi Berkah Textile',
         sku: 'AZT-BLK-SM', productName: 'Aziza Tunik', variant: 'Hitam · SM', collection: 'Raya Collections 2027',
         orderDate: '22 Des 2026', receivedDate: '30 Des 2026',
         poQty: 1000, receivedQty: 990, qcPassedQty: 965, qcRejectedQty: 25, shortageQty: 10, sellableQty: 965,
@@ -110,7 +110,7 @@ window.MistyvoriData = (function () {
         shortageNote: 'Konveksi mengonfirmasi 10 pcs tertinggal di tahap finishing, dikirim susulan 2 Jan 2027.'
       },
       {
-        id: 'PO-MV-2026-040', batchCode: 'BTH-2612-ZKK-04', vendorId: 'VND-02', vendorName: 'CV Rapi Jahit Modest',
+        id: 'PO2026003', batchCode: 'BTH-2612-ZKK-04', vendorId: 'VND-02', vendorName: 'CV Rapi Jahit Modest',
         sku: 'ZKK-NVY-LXL', productName: 'Zea Koko', variant: 'Navy · LXL', collection: 'Menyapa Kembali',
         orderDate: '19 Des 2026', receivedDate: '28 Des 2026',
         poQty: 600, receivedQty: 572, qcPassedQty: 528, qcRejectedQty: 44, shortageQty: 28, sellableQty: 528,
@@ -122,7 +122,7 @@ window.MistyvoriData = (function () {
         shortageNote: 'Kekurangan 28 pcs karena kain habis — diajukan pemotongan tagihan.'
       },
       {
-        id: 'PO-MV-2026-039', batchCode: 'BTH-2612-LND-02', vendorId: 'VND-03', vendorName: 'Atelier Sinar Garment',
+        id: 'PO2026002', batchCode: 'BTH-2612-LND-02', vendorId: 'VND-03', vendorName: 'Atelier Sinar Garment',
         sku: 'LND-SGE-SM', productName: 'Lana Dress', variant: 'Sage · SM', collection: 'Somewhere',
         orderDate: '18 Des 2026', receivedDate: '27 Des 2026',
         poQty: 500, receivedQty: 500, qcPassedQty: 494, qcRejectedQty: 6, shortageQty: 0, sellableQty: 494,
@@ -131,7 +131,7 @@ window.MistyvoriData = (function () {
         shortageNote: 'Pengiriman lengkap 100% sesuai pesanan.'
       },
       {
-        id: 'PO-MV-2026-038', batchCode: 'BTH-2612-SCF-09', vendorId: 'VND-04', vendorName: 'Sentra Scarf Nusantara',
+        id: 'PO2026001', batchCode: 'BTH-2612-SCF-09', vendorId: 'VND-04', vendorName: 'Sentra Scarf Nusantara',
         sku: 'SCF-CRM-ALL', productName: 'Voal Daily Scarf', variant: 'Cream · All Size', collection: 'Hajj & Umrah',
         orderDate: '15 Des 2026', receivedDate: '26 Des 2026',
         poQty: 800, receivedQty: 768, qcPassedQty: 720, qcRejectedQty: 48, shortageQty: 32, sellableQty: 720,
@@ -143,10 +143,10 @@ window.MistyvoriData = (function () {
         shortageNote: 'Kurang kirim 32 pcs (1 karton tertahan ekspedisi pemasok).'
       },
       {
-        id: 'PO-MV-2026-043', batchCode: 'BTH-2612-RMT-05', vendorId: 'VND-05', vendorName: 'Konveksi Al-Falah',
+        id: 'PO2026005', batchCode: 'BTH-2612-RMT-05', vendorId: 'VND-05', vendorName: 'Konveksi Al-Falah',
         sku: 'RMT-MCH-SM', productName: 'Ruma Tunik', variant: 'Mocha · SM', collection: 'Meraih',
         orderDate: '30 Des 2026', receivedDate: '-',
-        poQty: 400, receivedQty: 0, qcPassedQty: 0, qcRejectedQty: 0, shortageQty: 0, sellableQty: 0,
+        poQty: 400, receivedQty: 400, qcPassedQty: 400, qcRejectedQty: 0, shortageQty: 0, sellableQty: 400,
         hppUnit: 110000, targetBin: 'B-01-01', status: 'Menunggu Barang Datang', inspector: '-',
         defects: [],
         shortageNote: 'Pesanan sudah dikirim ke konveksi — estimasi tiba 3 Jan 2027.'

@@ -16,7 +16,11 @@ window.MistyvoriApp = (function () {
     subTab: 'process',
     searchQuery: '',
     selectedOrderIds: [],
-    selectedBarcodePoId: 'PO-MV-2026-041',
+    selectedBarcodePoId: 'PO2026004',
+    selectedInboundPoId: null,
+    inboundTableSearch: '',
+    inboundStatusFilter: 'ALL',
+    inboundVendorFilter: 'ALL',
     selectedBinId: 'A-01-02',
     skuCategoryFilter: 'ALL',
     skuCollectionFilter: 'ALL',
@@ -130,6 +134,23 @@ window.MistyvoriApp = (function () {
             defaults.skuList.forEach(d => { if (d.image) imgMap[d.sku] = d.image; });
             merged.skuList = merged.skuList.map(item => (item.image && item.image.endsWith('.jpg') || (item.image && item.image.startsWith('data:'))) ? item : { ...item, image: imgMap[item.sku] || 'assets/img/products/aziza-tunik-cream.jpg' });
           }
+          // Normalize legacy PO-MV-2026-XXX IDs to PO2026XXX format
+          if (Array.isArray(merged.inboundOrders)) {
+            const legacyMap = {
+              'PO-MV-2026-038': 'PO2026001',
+              'PO-MV-2026-039': 'PO2026002',
+              'PO-MV-2026-040': 'PO2026003',
+              'PO-MV-2026-041': 'PO2026004',
+              'PO-MV-2026-043': 'PO2026005'
+            };
+            merged.inboundOrders = merged.inboundOrders.map((po, idx) => {
+              const id = legacyMap[po.id] || String(po.id).replace(/^PO-MV-(\d{4})-0*(\d+)$/, (_, y, n) => `PO${y}${String(n).padStart(3, '0')}`);
+              if (po.status === 'Menunggu Barang Datang' && po.receivedQty === 0) {
+                return { ...po, id, receivedQty: po.poQty, qcPassedQty: po.poQty, sellableQty: po.poQty, qcRejectedQty: 0, shortageQty: 0 };
+              }
+              return { ...po, id };
+            });
+          }
           return merged;
         }
       }
@@ -199,7 +220,7 @@ window.MistyvoriApp = (function () {
       subtitle: ''
     },
     inbound: {
-      defaultSub: 'receive',
+      defaultSub: 'create_po',
       title: 'Barang Masuk',
       subtitle: ''
     },
@@ -527,38 +548,244 @@ window.MistyvoriApp = (function () {
     }
   }
 
-  function submitInboundForm(e) {
-    e.preventDefault();
-    const fd = new FormData(e.target);
-    const poQty = Number(fd.get('poQty')), receivedQty = Number(fd.get('receivedQty')), rejectedQty = Number(fd.get('rejectedQty'));
-    if (rejectedQty > receivedQty) { showToast('Jumlah barang cacat tidak boleh lebih besar dari barang datang!', 'error'); return; }
-    const vendor = state.vendors.find(v => v.id === fd.get('vendorId')) || state.vendors[0];
-    const cat = state.catalog.find(c => c.sku === fd.get('catalogSku')) || state.catalog[0];
-    const qcPassedQty = receivedQty - rejectedQty;
-    const shortageQty = Math.max(0, poQty - receivedQty);
-    const nextNum = 44 + state.inboundOrders.length;
-    const poId = `PO-MV-2026-0${nextNum}`;
-    const batchCode = `BTH-2612-${cat.sku.slice(0, 3)}-${String(nextNum).slice(-2)}`;
-    const status = (shortageQty > 15 || rejectedQty / Math.max(1, receivedQty) > 0.06)
-      ? 'Perlu Klaim Vendor'
-      : (shortageQty > 0 || rejectedQty > 0) ? 'Selesai Cek (Ada Selisih)' : 'Selesai Cek Kualitas';
+  function recalcEditInboundModal() {
+    const po = Number(document.getElementById('edit-in-po')?.value) || 0;
+    const rec = Number(document.getElementById('edit-in-rec')?.value) || 0;
+    const rej = Number(document.getElementById('edit-in-rej')?.value) || 0;
+    const pass = Math.max(0, rec - rej);
+    const short = Math.max(0, po - rec);
+    const rate = rec > 0 ? ((rej / rec) * 100).toFixed(1) : '0.0';
+    const box = document.getElementById('edit-inbound-calc-preview');
+    if (box) {
+      box.innerHTML = `
+        <div class="sim-tile is-green text-bold num" style="padding:8px">Lolos Cek / Siap Dijual: ${fmt(pass)} pcs</div>
+        <div class="sim-tile is-amber text-bold num" style="padding:8px">Kekurangan Pengiriman: ${fmt(short)} pcs</div>
+        <div class="sim-tile is-red text-bold num" style="padding:8px">Tingkat Cacat: ${rate}%</div>
+      `;
+    }
+  }
 
-    state.inboundOrders.unshift({
-      id: poId, batchCode, vendorId: vendor.id, vendorName: vendor.name, sku: cat.sku,
-      productName: cat.name, variant: `${cat.color} · ${cat.size}`, collection: 'Raya Collections 2027',
-      orderDate: '31 Des 2026', receivedDate: '31 Des 2026',
-      poQty, receivedQty, qcPassedQty, qcRejectedQty: rejectedQty, shortageQty, sellableQty: qcPassedQty,
-      hppUnit: cat.hpp, targetBin: fd.get('targetBin'), status, inspector: fd.get('inspector'),
-      defects: rejectedQty > 0 ? [{ category: fd.get('defectCategory'), qty: rejectedQty, disposition: 'Area Barang Cacat / Retur Vendor', note: fd.get('defectNote'), photoTag: `FOTO_CACAT_${nextNum}.jpg` }] : [],
-      shortageNote: shortageQty > 0 ? `Kekurangan ${shortageQty} pcs otomatis dicatat untuk potongan tagihan vendor.` : 'Lengkap sesuai pesanan.'
-    });
-    vendor.totalPO += poQty; vendor.totalReceived += receivedQty; vendor.totalPassed += qcPassedQty; vendor.totalRejected += rejectedQty; vendor.totalShortage += shortageQty;
+  function formatTodayId() {
+    const d = new Date();
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    return `${String(d.getDate()).padStart(2, '0')} ${months[d.getMonth()]} ${d.getFullYear()}`;
+  }
+
+  function nextPoNumber() {
+    const maxNum = state.inboundOrders.reduce((max, o) => {
+      const m = String(o.id).match(/(\d{3})$/);
+      return m ? Math.max(max, Number(m[1])) : max;
+    }, state.inboundOrders.length);
+    return `PO2026${String(maxNum + 1).padStart(3, '0')}`;
+  }
+
+  function selectInboundPo(poId) {
+    ui.selectedInboundPoId = poId;
+    renderWorkspace();
+  }
+
+  function goToReceivePo(poId) {
+    ui.selectedInboundPoId = poId;
+    switchSubTab('receive');
+  }
+
+  function setInboundTableFilter(kind, value) {
+    if (kind === 'search') ui.inboundTableSearch = value;
+    else if (kind === 'status') ui.inboundStatusFilter = value;
+    else if (kind === 'vendor') ui.inboundVendorFilter = value;
+    renderWorkspace();
+  }
+
+  function computeInboundStatus(poQty, receivedQty, rejectedQty) {
+    const shortageQty = Math.max(0, poQty - receivedQty);
+    if (shortageQty > 15 || rejectedQty / Math.max(1, receivedQty) > 0.06) return 'Perlu Klaim Vendor';
+    if (shortageQty > 0 || rejectedQty > 0) return 'Selesai Cek (Ada Selisih)';
+    return 'Selesai Cek Kualitas';
+  }
+
+  function confirmInboundReceipt(poId) {
+    const o = state.inboundOrders.find(x => x.id === poId);
+    if (!o) return;
+    if (o.status !== 'Menunggu Barang Datang') {
+      showToast(`${o.id} sudah disimpan sebelumnya.`, 'info');
+      return;
+    }
+    const rec = o.receivedQty > 0 || o.qcRejectedQty > 0 ? o.receivedQty : o.poQty;
+    const rej = o.qcRejectedQty || 0;
+    const pass = Math.max(0, rec - rej);
+    const short = Math.max(0, o.poQty - rec);
+
+    o.receivedQty = rec;
+    o.qcRejectedQty = rej;
+    o.qcPassedQty = pass;
+    o.sellableQty = pass;
+    o.shortageQty = short;
+    o.receivedDate = formatTodayId();
+    if (!o.inspector || o.inspector === '-') o.inspector = 'Dina Rahmawati';
+    o.status = computeInboundStatus(o.poQty, rec, rej);
+
+    const vendor = state.vendors.find(v => v.id === o.vendorId);
+    if (vendor) {
+      vendor.totalPO += o.poQty;
+      vendor.totalReceived += rec;
+      vendor.totalPassed += pass;
+      vendor.totalRejected += rej;
+      vendor.totalShortage += short;
+    }
     const mainWh = state.warehouses.find(w => w.id === 'WH-MAIN');
     const rejWh = state.warehouses.find(w => w.id === 'WH-REJ');
-    if (mainWh) mainWh.totalPcs += qcPassedQty;
-    if (rejWh) rejWh.totalPcs += rejectedQty;
+    if (mainWh) mainWh.totalPcs += pass;
+    if (rejWh) rejWh.totalPcs += rej;
+
+    const skuItem = state.skuList.find(s => s.sku === o.sku);
+    if (skuItem) skuItem.stock += pass;
+
+    ui.selectedInboundPoId = o.id;
     saveState(); updateNavigationUI(); renderWorkspace();
-    showToast(`${poId} tersimpan: ${fmt(qcPassedQty)} pcs siap jual, ${fmt(rejectedQty)} cacat, ${fmt(shortageQty)} kurang.`);
+    showToast(`Penerimaan ${o.id} disimpan (${o.receivedDate}): ${fmt(pass)} pcs siap jual masuk stok!`);
+  }
+
+  function openEditInboundModal(poId) {
+    const o = state.inboundOrders.find(x => x.id === poId);
+    if (!o) return;
+    const defCat = (o.defects && o.defects[0] && o.defects[0].category) || 'Jahitan Lepas / Tidak Rapi';
+    const defNote = (o.defects && o.defects[0] && o.defects[0].note) || '';
+    const defPhoto = (o.defects && o.defects[0] && o.defects[0].photoTag) || `FOTO_CACAT_${o.id}.jpg`;
+    const pass = Math.max(0, o.receivedQty - o.qcRejectedQty);
+    const short = Math.max(0, o.poQty - o.receivedQty);
+    const rate = o.receivedQty > 0 ? ((o.qcRejectedQty / o.receivedQty) * 100).toFixed(1) : '0.0';
+
+    openModal(`
+      <div class="modal-head">
+        <div>
+          <span class="badge badge-coral num">${esc(o.id)}</span> <span class="mono text-muted">${esc(o.batchCode)}</span>
+          <h3 class="card-title" style="margin-top:4px">Edit Penerimaan &amp; Cek Kualitas (QC)</h3>
+        </div>
+        <button type="button" class="icon-btn-sm" onclick="window.MistyvoriApp.closeModal()">${ico('x', 15)}</button>
+      </div>
+      <form onsubmit="window.MistyvoriApp.submitEditInboundModal(event, '${esc(o.id)}')">
+        <div class="form-grid-2" style="gap:10px">
+          <div>
+            <label class="form-label">Konveksi / Pemasok (Vendor)</label>
+            <select name="vendorId" class="form-control">
+              ${state.vendors.map(v => `<option value="${v.id}" ${v.id === o.vendorId ? 'selected' : ''}>${esc(v.name)} (${esc(v.city)})</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Pilih Produk &amp; Kode Varian</label>
+            <select name="catalogSku" class="form-control">
+              ${state.catalog.map(c => `<option value="${c.sku}" ${c.sku === o.sku ? 'selected' : ''}>${esc(c.name)} — ${esc(c.color)} ${esc(c.size)} (${c.sku})</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Simpan ke Kotak Rak</label>
+            <select name="targetBin" class="form-control mono">
+              ${state.bins.map(b => `<option value="${b.id}" ${b.id === o.targetBin ? 'selected' : ''}>Zona ${b.zone} · Rak ${b.rack} · Kotak ${b.bin}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Nama Pemeriksa (Tim QC)</label>
+            <input name="inspector" value="${esc(o.inspector !== '-' ? o.inspector : 'Dina Rahmawati')}" required class="form-control" />
+          </div>
+        </div>
+
+        <div class="bento-well" style="margin:12px 0">
+          <div class="form-grid-3" style="gap:10px">
+            <div>
+              <label class="form-label">Jumlah Pesanan (PO Produksi — Tetap)</label>
+              <input id="edit-in-po" name="poQty" type="number" value="${o.poQty}" readonly class="form-control text-bold num" style="background:#ECECEF;color:#52525B;cursor:not-allowed" />
+            </div>
+            <div>
+              <label class="form-label">Jumlah Barang Datang (Fisik)</label>
+              <input id="edit-in-rec" name="receivedQty" type="number" min="0" max="${o.poQty * 2}" value="${o.receivedQty}" oninput="window.MistyvoriApp.recalcEditInboundModal()" required class="form-control text-bold num" />
+            </div>
+            <div>
+              <label class="form-label text-red">Jumlah Barang Cacat (Reject)</label>
+              <input id="edit-in-rej" name="rejectedQty" type="number" min="0" value="${o.qcRejectedQty}" oninput="window.MistyvoriApp.recalcEditInboundModal()" required class="form-control text-bold text-red num" style="border-color:#FBCACA" />
+            </div>
+          </div>
+          <div id="edit-inbound-calc-preview" class="form-grid-3" style="margin-top:10px;text-align:center;font-size:12px">
+            <div class="sim-tile is-green text-bold num" style="padding:8px">Lolos Cek / Siap Dijual: ${fmt(pass)} pcs</div>
+            <div class="sim-tile is-amber text-bold num" style="padding:8px">Kekurangan Pengiriman: ${fmt(short)} pcs</div>
+            <div class="sim-tile is-red text-bold num" style="padding:8px">Tingkat Cacat: ${rate}%</div>
+          </div>
+        </div>
+
+        <div class="form-grid-2" style="gap:10px">
+          <div>
+            <label class="form-label">Jenis Cacat</label>
+            <select name="defectCategory" class="form-control">
+              ${['Jahitan Lepas / Tidak Rapi', 'Noda Minyak / Kain', 'Ukuran Tidak Sesuai Standar', 'Kancing / Aksesori Hilang', 'Warna Belang Antar Kain'].map(opt => `<option ${opt === defCat ? 'selected' : ''}>${opt}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Bukti Foto Cacat</label>
+            <input name="photoTag" type="text" value="${esc(defPhoto)}" placeholder="Nama file / kode foto bukti" class="form-control mono" />
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:10px">
+          <label class="form-label">Catatan Cacat / Kurang Kirim</label>
+          <input name="defectNote" value="${esc(defNote)}" placeholder="Contoh: Jahitan lengan lepas, foto terlampir" class="form-control" />
+        </div>
+
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" onclick="window.MistyvoriApp.closeModal()">Batal</button>
+          <button type="submit" class="btn btn-coral">${ico('check-circle-2', 14)} ${o.status === 'Menunggu Barang Datang' ? 'Simpan Perubahan' : 'Simpan &amp; Perbarui Stok'}</button>
+        </div>
+      </form>
+    `);
+  }
+
+  function submitEditInboundModal(e, poId) {
+    e.preventDefault();
+    const o = state.inboundOrders.find(x => x.id === poId);
+    if (!o) return;
+    const fd = new FormData(e.target);
+    const receivedQty = Number(fd.get('receivedQty'));
+    const rejectedQty = Number(fd.get('rejectedQty'));
+    if (rejectedQty > receivedQty) {
+      showToast('Jumlah barang cacat tidak boleh lebih besar dari barang datang!', 'error');
+      return;
+    }
+
+    const vendor = state.vendors.find(v => v.id === fd.get('vendorId')) || state.vendors[0];
+    const cat = state.catalog.find(c => c.sku === fd.get('catalogSku')) || state.catalog[0];
+    const oldPass = o.status === 'Menunggu Barang Datang' ? 0 : o.qcPassedQty;
+    const oldRej = o.status === 'Menunggu Barang Datang' ? 0 : o.qcRejectedQty;
+
+    const pass = Math.max(0, receivedQty - rejectedQty);
+    const short = Math.max(0, o.poQty - receivedQty);
+
+    o.vendorId = vendor.id;
+    o.vendorName = vendor.name;
+    o.sku = cat.sku;
+    o.productName = cat.name;
+    o.variant = `${cat.color} · ${cat.size}`;
+    o.targetBin = fd.get('targetBin');
+    o.inspector = String(fd.get('inspector')).trim() || 'Dina Rahmawati';
+    o.receivedQty = receivedQty;
+    o.qcRejectedQty = rejectedQty;
+    o.qcPassedQty = pass;
+    o.sellableQty = pass;
+    o.shortageQty = short;
+    o.defects = rejectedQty > 0
+      ? [{ category: fd.get('defectCategory'), qty: rejectedQty, disposition: 'Area Barang Cacat / Retur Vendor', note: fd.get('defectNote') || 'Dicatat saat QC', photoTag: fd.get('photoTag') || `FOTO_CACAT_${o.id}.jpg` }]
+      : [];
+    o.shortageNote = short > 0 ? `Kekurangan ${short} pcs otomatis dicatat untuk klaim/susulan vendor.` : 'Pengiriman lengkap sesuai pesanan.';
+
+    if (o.status !== 'Menunggu Barang Datang') {
+      o.status = computeInboundStatus(o.poQty, receivedQty, rejectedQty);
+      const mainWh = state.warehouses.find(w => w.id === 'WH-MAIN');
+      const rejWh = state.warehouses.find(w => w.id === 'WH-REJ');
+      if (mainWh) mainWh.totalPcs += (pass - oldPass);
+      if (rejWh) rejWh.totalPcs += (rejectedQty - oldRej);
+      const skuItem = state.skuList.find(s => s.sku === o.sku);
+      if (skuItem) skuItem.stock += (pass - oldPass);
+    }
+
+    ui.selectedInboundPoId = o.id;
+    saveState(); closeModal(); updateNavigationUI(); renderWorkspace();
+    showToast(`Data ${o.id} diperbarui: Datang ${fmt(receivedQty)}, Siap Jual ${fmt(pass)}, Cacat ${fmt(rejectedQty)}, Kurang ${fmt(short)}.`);
   }
 
   function submitNewPOOnly(e) {
@@ -566,18 +793,20 @@ window.MistyvoriApp = (function () {
     const fd = new FormData(e.target);
     const vendor = state.vendors.find(v => v.id === fd.get('vendorId')) || state.vendors[0];
     const cat = state.catalog.find(c => c.sku === fd.get('catalogSku')) || state.catalog[0];
-    const nextNum = 44 + state.inboundOrders.length;
-    const poId = `PO-MV-2026-0${nextNum}`;
+    const poId = nextPoNumber();
+    const poQty = Number(fd.get('poQty')) || 100;
+    const suffix = poId.slice(-2);
     state.inboundOrders.unshift({
-      id: poId, batchCode: `BTH-2612-${cat.sku.slice(0, 3)}-${String(nextNum).slice(-2)}`,
+      id: poId, batchCode: `BTH-2612-${cat.sku.slice(0, 3)}-${suffix}`,
       vendorId: vendor.id, vendorName: vendor.name, sku: cat.sku, productName: cat.name, variant: `${cat.color} · ${cat.size}`,
-      collection: fd.get('collection'), orderDate: '31 Des 2026', receivedDate: '-',
-      poQty: Number(fd.get('poQty')), receivedQty: 0, qcPassedQty: 0, qcRejectedQty: 0, shortageQty: 0, sellableQty: 0,
+      collection: fd.get('collection'), orderDate: formatTodayId(), receivedDate: '-',
+      poQty, receivedQty: poQty, qcPassedQty: poQty, qcRejectedQty: 0, shortageQty: 0, sellableQty: poQty,
       hppUnit: cat.hpp, targetBin: cat.defaultBin, status: 'Menunggu Barang Datang', inspector: '-', defects: [],
       shortageNote: 'Menunggu kedatangan barang dari konveksi.'
     });
-    saveState(); renderWorkspace();
-    showToast(`Pesanan Pembelian ${poId} ke ${vendor.name} berhasil diterbitkan!`);
+    ui.selectedInboundPoId = poId;
+    saveState(); updateNavigationUI(); renderWorkspace();
+    showToast(`Pesanan Pembelian ${poId} (${fmt(poQty)} pcs) ke ${vendor.name} berhasil diterbitkan!`);
   }
 
   function selectBarcodePo(poId) { ui.selectedBarcodePoId = poId; renderWorkspace(); }
@@ -1278,7 +1507,7 @@ window.MistyvoriApp = (function () {
     switchMenu, switchSubTab, toggleMobileSidebar, toggleSidebarCollapse, closeModal, showToast,
     toggleRoleMenu, setRole,
     syncMarketplaceOrders, submitManualOrder, toggleOrderSelect, toggleSelectAllOrders, selectAllNewOrders, bulkProcessOrders, bulkPrintWaybills, markOrderDelivered, submitCancelOrder,
-    recalcInboundPreview, submitInboundForm, submitNewPOOnly, selectBarcodePo, openInboundDetail, openBarcodeModal,
+    recalcInboundPreview, recalcEditInboundModal, selectInboundPo, goToReceivePo, setInboundTableFilter, confirmInboundReceipt, openEditInboundModal, submitEditInboundModal, submitNewPOOnly, selectBarcodePo, openInboundDetail, openBarcodeModal,
     submitTransferForm, openConfirmTransferModal, submitConfirmTransfer, submitEventNumbers,
     selectBin, submitAssignBin,
     verifyPickScan, runPickScan, verifyPackCheck, testPackMismatch, handoverToCourier,

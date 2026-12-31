@@ -11,21 +11,29 @@ window.MistyvoriViewsABC = (function () {
   // =========================================================================
   function renderInbound(state, ui, app) {
     const { fmt, esc, ico } = h(app);
-    const sub = ui.subTab || 'receive';
-    const q = ui.searchQuery.trim().toLowerCase();
-    const filtered = state.inboundOrders.filter(o =>
-      !q || [o.id, o.batchCode, o.vendorName, o.sku, o.productName, o.status].join(' ').toLowerCase().includes(q)
-    );
+    const sub = ui.subTab || 'create_po';
+    const globalQ = ui.searchQuery.trim().toLowerCase();
+    const tableQ = (ui.inboundTableSearch || '').trim().toLowerCase();
+    const statusFilter = ui.inboundStatusFilter || 'ALL';
+    const vendorFilter = ui.inboundVendorFilter || 'ALL';
+
+    const filtered = state.inboundOrders.filter(o => {
+      const matchGlobal = !globalQ || [o.id, o.batchCode, o.vendorName, o.sku, o.productName, o.status].join(' ').toLowerCase().includes(globalQ);
+      const matchTable = !tableQ || [o.id, o.batchCode, o.vendorName, o.sku, o.productName, o.receivedDate, o.status].join(' ').toLowerCase().includes(tableQ);
+      const matchStatus = statusFilter === 'ALL' || o.status === statusFilter;
+      const matchVendor = vendorFilter === 'ALL' || o.vendorId === vendorFilter;
+      return matchGlobal && matchTable && matchStatus && matchVendor;
+    });
 
     const pendingPoCount = state.inboundOrders.filter(o => o.status === 'Menunggu Barang Datang').length;
 
     const subMenu = `
       <div class="submenu-bar" role="tablist">
-        <button type="button" onclick="window.MistyvoriApp.switchSubTab('receive')" class="submenu-btn ${sub === 'receive' ? 'is-active' : ''}">
-          ${ico('clipboard-check', 13)} Terima &amp; QC <span class="submenu-count num">${state.inboundOrders.length}</span>
-        </button>
         <button type="button" onclick="window.MistyvoriApp.switchSubTab('create_po')" class="submenu-btn ${sub === 'create_po' ? 'is-active' : ''}">
           ${ico('plus', 13)} Buat PO <span class="submenu-count num">${pendingPoCount}</span>
+        </button>
+        <button type="button" onclick="window.MistyvoriApp.switchSubTab('receive')" class="submenu-btn ${sub === 'receive' ? 'is-active' : ''}">
+          ${ico('clipboard-check', 13)} Terima &amp; QC <span class="submenu-count num">${state.inboundOrders.length}</span>
         </button>
         <button type="button" onclick="window.MistyvoriApp.switchSubTab('barcode')" class="submenu-btn ${sub === 'barcode' ? 'is-active' : ''}">
           ${ico('barcode', 13)} Barcode
@@ -36,122 +44,72 @@ window.MistyvoriViewsABC = (function () {
       </div>
     `;
 
-    // SUB 1: TERIMA BARANG, COCOKKAN PO, CEK KUALITAS (QC) & CATAT BARANG CACAT
+    // SUB 1 (TERIMA & QC): REALTIME PENERIMAAN AKTIF + FILTER/SEARCH TABEL + SIMPAN PENERIMAAN & EDIT
     if (sub === 'receive') {
-      const sim = state.inboundOrders[0];
+      const activeSim = state.inboundOrders.find(o => o.id === ui.selectedInboundPoId) || filtered[0] || state.inboundOrders[0];
+      const statuses = ['Menunggu Barang Datang', 'Selesai Cek Kualitas', 'Selesai Cek (Ada Selisih)', 'Perlu Klaim Vendor'];
       return `
         ${subMenu}
-<!-- TOP INLINE INPUT FORM: Terima Barang & QC -->
-        <div class="input-panel">
-          <div class="input-panel-head">
-            <div class="flex-row flex-wrap">
-              <span class="input-tag">${ico('clipboard-check', 12)} Formulir Penerimaan &amp; Cek Kualitas</span>
-              <h2 class="card-title">Catat Barang Masuk, Barang Kurang &amp; Dokumentasi Cacat</h2>
+
+        <!-- REALTIME PENERIMAAN AKTIF (TERHUBUNG LANGSUNG DENGAN TABEL DI BAWAH) -->
+        ${activeSim ? `
+          <div class="bento-card" style="margin-bottom:16px">
+            <div class="card-head">
+              <div>
+                <div class="flex-row flex-wrap">
+                  <span class="input-tag">${ico('refresh-cw', 12)} Realtime</span>
+                  <h2 class="card-title">Penerimaan Aktif (${esc(activeSim.id)})</h2>
+                  <span class="badge badge-coral mono">${esc(activeSim.batchCode)}</span>
+                  <span class="badge ${activeSim.status.includes('Klaim') ? 'badge-red' : activeSim.status.includes('Menunggu') ? 'badge-indigo' : activeSim.status.includes('Selisih') ? 'badge-amber' : 'badge-green'}">${esc(activeSim.status)}</span>
+                </div>
+                <p class="card-desc">${esc(activeSim.productName)} (${esc(activeSim.variant)}) · Konveksi: <strong>${esc(activeSim.vendorName)}</strong> · Rak: <strong class="mono">${esc(activeSim.targetBin)}</strong>${activeSim.receivedDate !== '-' ? ` · Tgl Terima: <strong>${esc(activeSim.receivedDate)}</strong>` : ''}</p>
+              </div>
+              <div class="flex-row flex-wrap" style="gap:6px">
+                <button type="button" class="btn btn-xs btn-outline" onclick="window.MistyvoriApp.openEditInboundModal('${activeSim.id}')">Edit Data QC</button>
+                <button type="button" class="btn btn-xs btn-outline" onclick="window.MistyvoriApp.openInboundDetail('${activeSim.id}')">Lihat Foto &amp; Rincian Cacat</button>
+              </div>
+            </div>
+            <div class="bento-row grid-6" style="gap:10px;margin-bottom:0">
+              <div class="sim-tile"><div class="sim-tile-label">PO Produksi</div><div class="sim-tile-val num">${fmt(activeSim.poQty)} pcs</div></div>
+              <div class="sim-tile"><div class="sim-tile-label">Barang Diterima</div><div class="sim-tile-val num">${fmt(activeSim.receivedQty)} pcs</div></div>
+              <div class="sim-tile is-green"><div class="sim-tile-label">Lolos Cek (QC)</div><div class="sim-tile-val num">${fmt(activeSim.qcPassedQty)} pcs</div></div>
+              <div class="sim-tile is-red"><div class="sim-tile-label">Barang Cacat</div><div class="sim-tile-val num">${fmt(activeSim.qcRejectedQty)} pcs</div></div>
+              <div class="sim-tile is-amber"><div class="sim-tile-label">Kurang Kirim</div><div class="sim-tile-val num">${fmt(activeSim.shortageQty)} pcs</div></div>
+              <div class="sim-tile is-dark"><div class="sim-tile-label">Stok Siap Dijual</div><div class="sim-tile-val num">${fmt(activeSim.sellableQty)} pcs</div></div>
             </div>
           </div>
+        ` : ''}
 
-          <form onsubmit="window.MistyvoriApp.submitInboundForm(event)">
-            <div class="form-grid-4">
-              <div>
-                <label class="form-label">Konveksi / Pemasok (Vendor)</label>
-                <select name="vendorId" class="form-control">
-                  ${state.vendors.map(v => `<option value="${v.id}">${esc(v.name)} (${esc(v.city)})</option>`).join('')}
-                </select>
-              </div>
-              <div>
-                <label class="form-label">Pilih Produk &amp; Kode Varian</label>
-                <select name="catalogSku" class="form-control">
-                  ${state.catalog.map(c => `<option value="${c.sku}">${esc(c.name)} — ${esc(c.color)} ${esc(c.size)} (${c.sku})</option>`).join('')}
-                </select>
-              </div>
-              <div>
-                <label class="form-label">Simpan ke Kotak Rak</label>
-                <select name="targetBin" class="form-control mono">
-                  ${state.bins.map(b => `<option value="${b.id}">Zona ${b.zone} · Rak ${b.rack} · Kotak ${b.bin}</option>`).join('')}
-                </select>
-              </div>
-              <div>
-                <label class="form-label">Nama Pemeriksa (Tim QC)</label>
-                <input name="inspector" value="Dina Rahmawati" required class="form-control" />
-              </div>
-            </div>
-
-            <div class="bento-well" style="margin:12px 0">
-              <div class="form-grid-4">
-                <div>
-                  <label class="form-label">Jumlah Pesanan (PO Produksi)</label>
-                  <input id="in-po" name="poQty" type="number" min="1" value="1000" oninput="window.MistyvoriApp.recalcInboundPreview()" required class="form-control text-bold num" />
-                </div>
-                <div>
-                  <label class="form-label">Jumlah Barang Datang (Fisik)</label>
-                  <input id="in-rec" name="receivedQty" type="number" min="0" value="990" oninput="window.MistyvoriApp.recalcInboundPreview()" required class="form-control text-bold num" />
-                </div>
-                <div>
-                  <label class="form-label text-red">Jumlah Barang Cacat (Reject)</label>
-                  <input id="in-rej" name="rejectedQty" type="number" min="0" value="25" oninput="window.MistyvoriApp.recalcInboundPreview()" required class="form-control text-bold text-red num" style="border-color:#FBCACA" />
-                </div>
-                <div>
-                  <label class="form-label">Jenis Cacat &amp; Bukti Foto</label>
-                  <select name="defectCategory" class="form-control">
-                    <option>Jahitan Lepas / Tidak Rapi</option>
-                    <option>Noda Minyak / Kain</option>
-                    <option>Ukuran Tidak Sesuai Standar</option>
-                    <option>Kancing / Aksesori Hilang</option>
-                    <option>Warna Belang Antar Kain</option>
-                  </select>
-                </div>
-              </div>
-              <div id="inbound-calc-preview" class="form-grid-3" style="margin-top:10px;text-align:center;font-size:12px">
-                <div class="sim-tile is-green text-bold num" style="padding:8px">Lolos Cek / Stok Siap Dijual: 965 pcs</div>
-                <div class="sim-tile is-amber text-bold num" style="padding:8px">Kekurangan Pengiriman: 10 pcs</div>
-                <div class="sim-tile is-red text-bold num" style="padding:8px">Tingkat Cacat (Reject): 2,5%</div>
-              </div>
-            </div>
-
-            <div class="form-grid-2">
-              <div>
-                <label class="form-label">Catatan Dokumentasi Barang Cacat / Kurang</label>
-                <input name="defectNote" value="Foto bukti cacat dilampirkan saat pemeriksaan kualitas" class="form-control" />
-              </div>
-              <div style="display:flex;align-items:flex-end;justify-content:flex-end">
-                <button type="submit" class="btn btn-coral">${ico('check-circle-2', 15)} Simpan Penerimaan &amp; Masukkan Stok Siap Jual</button>
-              </div>
-            </div>
-          </form>
-        </div>
-
-        <!-- SIMULATION REFERENCE STRIP (PO 1.000 -> 990 -> 965 / 25 / 10) -->
-        <div class="bento-card" style="margin-bottom:16px">
-          <div class="card-head">
-            <div>
-              <div class="flex-row flex-wrap">
-                <h2 class="card-title">Contoh Simulasi Penerimaan Aktif (${esc(sim.id)})</h2>
-                <span class="badge badge-coral mono">${esc(sim.batchCode)}</span>
-              </div>
-              <p class="card-desc">${esc(sim.productName)} (${esc(sim.variant)}) · Konveksi: <strong>${esc(sim.vendorName)}</strong></p>
-            </div>
-            <button type="button" class="btn btn-xs btn-outline" onclick="window.MistyvoriApp.openInboundDetail('${sim.id}')">Lihat Foto &amp; Rincian Cacat</button>
-          </div>
-          <div class="bento-row grid-6" style="gap:10px;margin-bottom:0">
-            <div class="sim-tile"><div class="sim-tile-label">PO Produksi</div><div class="sim-tile-val num">${fmt(sim.poQty)} pcs</div></div>
-            <div class="sim-tile"><div class="sim-tile-label">Barang Diterima</div><div class="sim-tile-val num">${fmt(sim.receivedQty)} pcs</div></div>
-            <div class="sim-tile is-green"><div class="sim-tile-label">Lolos Cek (QC)</div><div class="sim-tile-val num">${fmt(sim.qcPassedQty)} pcs</div></div>
-            <div class="sim-tile is-red"><div class="sim-tile-label">Barang Cacat</div><div class="sim-tile-val num">${fmt(sim.qcRejectedQty)} pcs</div></div>
-            <div class="sim-tile is-amber"><div class="sim-tile-label">Kurang Kirim</div><div class="sim-tile-val num">${fmt(sim.shortageQty)} pcs</div></div>
-            <div class="sim-tile is-dark"><div class="sim-tile-label">Stok Siap Dijual</div><div class="sim-tile-val num">${fmt(sim.sellableQty)} pcs</div></div>
-          </div>
-        </div>
-
-        <!-- TABLE OF RECEIVING & BATCHES -->
+        <!-- TABLE OF RECEIVING & BATCHES WITH SEARCH, FILTER & TANGGAL -->
         <div class="bento-card">
-          <div class="card-head">
-            <h2 class="card-title">Daftar Penerimaan Barang &amp; Gelombang Produksi (Batch)</h2>
+          <div class="card-head flex-wrap" style="gap:10px">
+            <div>
+              <h2 class="card-title">Daftar Penerimaan Barang &amp; Gelombang Produksi (Batch)</h2>
+              <p class="card-desc">Klik baris untuk melihat ringkasan realtime di atas, klik <strong>Edit</strong> bila ada cacat/kurang kirim, atau klik <strong>Simpan Penerimaan</strong> untuk memasukkan stok.</p>
+            </div>
+            <span class="badge badge-neutral num">${filtered.length} PO</span>
           </div>
+
+          <div class="flex-between flex-wrap" style="gap:10px;margin-bottom:14px">
+            <div class="flex-row flex-wrap" style="gap:8px;flex:1">
+              <input type="text" value="${esc(ui.inboundTableSearch || '')}" oninput="window.MistyvoriApp.setInboundTableFilter('search', this.value)" placeholder="Cari No. PO (PO2026001), batch, vendor, produk, atau SKU..." class="form-control" style="max-width:320px;height:36px" />
+              <select class="form-control" style="width:190px;height:36px" onchange="window.MistyvoriApp.setInboundTableFilter('status', this.value)">
+                <option value="ALL">Semua Status</option>
+                ${statuses.map(st => `<option value="${esc(st)}" ${statusFilter === st ? 'selected' : ''}>${esc(st)}</option>`).join('')}
+              </select>
+              <select class="form-control" style="width:200px;height:36px" onchange="window.MistyvoriApp.setInboundTableFilter('vendor', this.value)">
+                <option value="ALL">Semua Konveksi</option>
+                ${state.vendors.map(v => `<option value="${esc(v.id)}" ${vendorFilter === v.id ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
           <div class="table-scroll">
             <table class="data-table">
               <thead>
                 <tr>
                   <th>Nomor PO &amp; Batch</th>
+                  <th>Tanggal</th>
                   <th>Konveksi / Vendor</th>
                   <th>Produk &amp; Kode Varian</th>
                   <th class="text-right">Pesanan</th>
@@ -164,12 +122,15 @@ window.MistyvoriViewsABC = (function () {
                 </tr>
               </thead>
               <tbody>
-                ${filtered.map(o => {
+                ${filtered.length === 0 ? `<tr><td colspan="11" class="text-center text-muted" style="padding:24px">Tidak ada data PO yang cocok dengan filter pencarian.</td></tr>` : filtered.map(o => {
                   const stCls = o.status.includes('Klaim') ? 'badge-red' : o.status.includes('Menunggu') ? 'badge-indigo' : o.status.includes('Selisih') ? 'badge-amber' : 'badge-green';
+                  const isPending = o.status === 'Menunggu Barang Datang';
+                  const isSelected = activeSim && activeSim.id === o.id;
                   return `
-                    <tr>
+                    <tr onclick="window.MistyvoriApp.selectInboundPo('${o.id}')" style="cursor:pointer;${isSelected ? 'background:#FFF8F6' : ''}">
                       <td><div class="text-bold num">${esc(o.id)}</div><div class="mono text-muted" style="font-size:11px">${esc(o.batchCode)}</div></td>
-                      <td><div class="text-semi">${esc(o.vendorName)}</div><div class="text-muted" style="font-size:11px">Tiba: ${esc(o.receivedDate)}</div></td>
+                      <td class="num" style="white-space:nowrap">${o.receivedDate !== '-' ? `<div class="text-semi">${esc(o.receivedDate)}</div><div class="text-muted" style="font-size:10.5px">PO: ${esc(o.orderDate)}</div>` : `<div class="text-muted">Menunggu</div><div class="text-muted" style="font-size:10.5px">PO: ${esc(o.orderDate)}</div>`}</td>
+                      <td><div class="text-semi">${esc(o.vendorName)}</div><div class="text-muted" style="font-size:11px">QC: ${esc(o.inspector)}</div></td>
                       <td><div class="text-semi">${esc(o.productName)} (${esc(o.variant)})</div><div class="mono text-muted" style="font-size:11px">${esc(o.sku)} · Rak ${esc(o.targetBin)}</div></td>
                       <td class="text-right num">${fmt(o.poQty)}</td>
                       <td class="text-right text-semi num">${fmt(o.receivedQty)}</td>
@@ -177,8 +138,10 @@ window.MistyvoriViewsABC = (function () {
                       <td class="text-right text-semi num ${o.qcRejectedQty > 0 ? 'text-red' : 'text-muted'}">${fmt(o.qcRejectedQty)}</td>
                       <td class="text-right text-semi num ${o.shortageQty > 0 ? 'text-amber' : 'text-muted'}">${fmt(o.shortageQty)}</td>
                       <td><span class="badge ${stCls}">${esc(o.status)}</span></td>
-                      <td class="text-right" style="white-space:nowrap">
-                        <button type="button" class="btn btn-xs btn-outline" onclick="window.MistyvoriApp.openInboundDetail('${o.id}')" style="margin-right:4px">Bukti Cacat</button>
+                      <td class="text-right" style="white-space:nowrap" onclick="event.stopPropagation()">
+                        ${isPending ? `<button type="button" class="btn btn-xs btn-coral" onclick="window.MistyvoriApp.confirmInboundReceipt('${o.id}')" style="margin-right:4px">Simpan Penerimaan</button>` : ''}
+                        <button type="button" class="btn btn-xs btn-obsidian" onclick="window.MistyvoriApp.openEditInboundModal('${o.id}')" style="margin-right:4px">Edit</button>
+                        ${!isPending ? `<button type="button" class="btn btn-xs btn-outline" onclick="window.MistyvoriApp.openInboundDetail('${o.id}')" style="margin-right:4px">Bukti Cacat</button>` : ''}
                         <button type="button" class="btn btn-xs btn-coral-soft" onclick="window.MistyvoriApp.openBarcodeModal('${o.id}')">Barcode</button>
                       </td>
                     </tr>
@@ -191,7 +154,7 @@ window.MistyvoriViewsABC = (function () {
       `;
     }
 
-    // SUB 2: BUAT PESANAN PEMBELIAN (PO) BARU KE KONVEKSI
+    // SUB 2 (PALING KIRI): BUAT PESANAN PEMBELIAN (PO) BARU KE KONVEKSI
     if (sub === 'create_po') {
       const pendingList = state.inboundOrders.filter(o => o.status === 'Menunggu Barang Datang');
       return `
@@ -212,7 +175,7 @@ window.MistyvoriViewsABC = (function () {
               </div>
               <div>
                 <label class="form-label">Jumlah Pesanan (pcs)</label>
-                <input name="poQty" type="number" min="10" value="500" required class="form-control text-bold num" />
+                <input name="poQty" type="number" min="1" value="100" required class="form-control text-bold num" />
               </div>
               <div>
                 <label class="form-label">Nama Koleksi</label>
@@ -220,7 +183,7 @@ window.MistyvoriViewsABC = (function () {
               </div>
             </div>
             <div class="flex-between flex-wrap" style="margin-top:12px">
-              <span class="text-muted">Nomor PO &amp; Kode Gelombang Produksi (Batch) dibuat otomatis oleh sistem.</span>
+              <span class="text-muted">Nomor PO (contoh: PO2026006) &amp; Kode Batch dibuat otomatis; jumlah barang datang awal disamakan dengan PO.</span>
               <button type="submit" class="btn btn-obsidian">${ico('plus', 14)} Terbitkan Pesanan Pembelian (PO)</button>
             </div>
           </form>
@@ -236,7 +199,7 @@ window.MistyvoriViewsABC = (function () {
                     <div class="flex-row"><strong class="num">${esc(o.id)}</strong><span class="badge badge-indigo">${esc(o.status)}</span><span class="mono text-muted">${esc(o.batchCode)}</span></div>
                     <div style="margin-top:4px">${esc(o.productName)} (${esc(o.variant)}) · <strong>${fmt(o.poQty)} pcs</strong> · Konveksi: ${esc(o.vendorName)}</div>
                   </div>
-                  <button type="button" class="btn btn-sm btn-coral" onclick="window.MistyvoriApp.switchSubTab('receive')">Terima &amp; Cek Kualitas →</button>
+                  <button type="button" class="btn btn-sm btn-coral" onclick="window.MistyvoriApp.goToReceivePo('${o.id}')">Terima &amp; Cek Kualitas →</button>
                 </div>
               `).join('')}
             </div>
