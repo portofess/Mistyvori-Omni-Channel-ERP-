@@ -9,9 +9,10 @@
 | **Product Name** | **Mistyvori Integrated Retail System (IRS)** — *One Platform. All Channels. Full Control.* |
 | **Client / Brand** | **Mistyvori** (Modest Fashion Retail — Bandung, Jawa Barat) |
 | **Stakeholders** | Mas Eko (Owner/CEO Mistyvori), A Amris (Project Initiator / Operational Lead), Val (Product & System Architect — VLINT / AOS) |
-| **Design System** | `coral-obsidian-bento-dashboard` (Shell A — Classic Left Sidebar & Soft Bento Grid) |
+| **Design System** | `coral-obsidian-bento-dashboard` (Shell A — Classic Left Sidebar & Soft Bento Grid, 100% Lokal Tanpa CDN) |
+| **UX Architecture** | **Input-First & Plain Indonesian Language** — Pemisahan tegas antara **Dashboard Grafik** (Menu 0) dan **7 Menu Kerja Operasional** (Input di bagian atas, tanpa singkatan tanpa kepanjangan). Lihat detail lengkap di [RENCANA-MENU-DAN-SKENARIO.md](./RENCANA-MENU-DAN-SKENARIO.md). |
 | **Architecture Strategy** | **Hybrid ERP System** (Custom Omnichannel + Custom WMS + Custom Analytics/Reconciliation + Integrated Accounting Engine) |
-| **Priority Execution Focus** | **Phase WMS-1:** Module 02 — A. Inbound Management, B. Multi-Warehouse & Event Management, C. Warehouse Location Management |
+| **Execution Scope** | **Full Interactive Prototype:** Dashboard Grafik + Modul 01 (Pesanan Omnichannel 8 Fitur) + Modul 02 Lengkap (WMS Sub-Modul A, B, C, D, E, F) |
 
 ---
 

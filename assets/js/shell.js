@@ -1,0 +1,258 @@
+/* ==========================================================================
+   Mistyvori Retail — Clean Shared Multi-Page Shell + Role Switcher
+   Division-based roles only (no personal names), single-line crisp sidebar
+   ========================================================================== */
+
+window.MistyvoriShell = (function () {
+  const PAGE_FILES = {
+    dashboard: 'dashboard.html',
+    orders: 'index.html',
+    inbound: 'a-barang-masuk.html',
+    multiwh: 'b-banyak-gudang.html',
+    locations: 'c-lokasi-rak.html',
+    fulfillment: 'd-ambil-kemas-kirim.html',
+    exchange: 'e-retur-penukaran.html',
+    intelligence: 'f-analisis-stok.html'
+  };
+
+  // Division / Role definitions (4 core roles + Semua Akses, NO Keuangan, NO personal names)
+  const ROLES = [
+    {
+      id: 'all',
+      code: 'SM',
+      label: 'Semua Akses',
+      short: 'Semua',
+      color: '#18181B',
+      home: 'orders',
+      menus: ['dashboard', 'orders', 'inbound', 'multiwh', 'locations', 'fulfillment', 'exchange', 'intelligence']
+    },
+    {
+      id: 'owner',
+      code: 'OW',
+      label: 'Owner',
+      short: 'Owner',
+      color: '#141414',
+      home: 'dashboard',
+      menus: ['dashboard', 'intelligence', 'multiwh']
+    },
+    {
+      id: 'sales',
+      code: 'PN',
+      label: 'Penjualan',
+      short: 'Penjualan',
+      color: '#F45D2F',
+      home: 'orders',
+      menus: ['orders', 'exchange', 'locations']
+    },
+    {
+      id: 'warehouse',
+      code: 'GD',
+      label: 'Gudang',
+      short: 'Gudang',
+      color: '#3F3F46',
+      home: 'fulfillment',
+      menus: ['inbound', 'multiwh', 'locations', 'fulfillment']
+    },
+    {
+      id: 'event',
+      code: 'EV',
+      label: 'Tim Event',
+      short: 'Event',
+      color: '#EA580C',
+      home: 'multiwh',
+      menus: ['multiwh', 'locations']
+    }
+  ];
+
+  function getRoleObj(roleId) {
+    return ROLES.find(r => r.id === roleId) || ROLES[0];
+  }
+
+  function renderShell(activePage, activeRoleId = 'all') {
+    const root = document.getElementById('app-root');
+    if (!root) return;
+
+    const role = getRoleObj(activeRoleId);
+    const can = key => role.menus.includes(key);
+    const ico = (name, size = 16) => (window.MistyvoriIcons ? window.MistyvoriIcons.icon(name, size) : '');
+    const navCls = key => (key === activePage ? 'nav-item is-active' : 'nav-item');
+    const mobCls = key => (key === activePage ? 'mobile-nav-btn is-active' : 'mobile-nav-btn');
+
+    const mainLinks = [
+      can('dashboard') ? `<a href="${PAGE_FILES.dashboard}" data-nav="dashboard" class="${navCls('dashboard')}">${ico('bar-chart-3', 16)}<span class="truncate">Ringkasan</span></a>` : '',
+      can('orders') ? `<a href="${PAGE_FILES.orders}" data-nav="orders" class="${navCls('orders')}">${ico('shopping-bag', 16)}<span class="truncate">Pesanan</span><span id="badge-orders" class="nav-counter is-coral num">3</span></a>` : ''
+    ].filter(Boolean).join('');
+
+    const warehouseLinks = [
+      can('inbound') ? `<a href="${PAGE_FILES.inbound}" data-nav="inbound" class="${navCls('inbound')}">${ico('package-check', 16)}<span class="truncate">Barang Masuk</span></a>` : '',
+      can('multiwh') ? `<a href="${PAGE_FILES.multiwh}" data-nav="multiwh" class="${navCls('multiwh')}">${ico('warehouse', 16)}<span class="truncate">Gudang &amp; Event</span><span id="badge-variance" class="nav-counter is-danger num">-5</span></a>` : '',
+      can('locations') ? `<a href="${PAGE_FILES.locations}" data-nav="locations" class="${navCls('locations')}">${ico('grid-3x3', 16)}<span class="truncate">Lokasi Rak</span></a>` : '',
+      can('fulfillment') ? `<a href="${PAGE_FILES.fulfillment}" data-nav="fulfillment" class="${navCls('fulfillment')}">${ico('truck', 16)}<span class="truncate">Kemas &amp; Kirim</span><span id="badge-fulfill" class="nav-counter num">4</span></a>` : '',
+      can('exchange') ? `<a href="${PAGE_FILES.exchange}" data-nav="exchange" class="${navCls('exchange')}">${ico('repeat', 16)}<span class="truncate">Retur &amp; Tukar</span><span id="badge-exchange" class="nav-counter num">2</span></a>` : '',
+      can('intelligence') ? `<a href="${PAGE_FILES.intelligence}" data-nav="intelligence" class="${navCls('intelligence')}">${ico('wallet', 16)}<span class="truncate">Analisis Stok</span></a>` : ''
+    ].filter(Boolean).join('');
+
+    root.innerHTML = `
+      <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
+        <defs>
+          <pattern id="coralHatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="8" height="8" fill="#F45D2F" />
+            <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(255,255,255,0.44)" stroke-width="2.5" />
+          </pattern>
+          <pattern id="blushHatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="9" height="9" fill="rgba(244,93,47,0.06)" />
+            <line x1="0" y1="0" x2="0" y2="9" stroke="rgba(244,93,47,0.42)" stroke-width="1.8" />
+          </pattern>
+        </defs>
+      </svg>
+
+      <div class="app-outer">
+        <div class="app-frame">
+
+          <div id="mobile-sidebar-overlay" class="mobile-overlay" onclick="window.MistyvoriApp.toggleMobileSidebar(false)"></div>
+
+          <aside id="app-sidebar" class="sidebar">
+            <div>
+              <div class="workspace-card">
+                <div class="workspace-brand">
+                  <div class="workspace-logo">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                      <path d="M4 18V6L12 13L20 6V18" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                      <circle cx="12" cy="17.5" r="2" fill="#F45D2F" />
+                    </svg>
+                  </div>
+                  <div class="truncate">
+                    <div class="workspace-title truncate">Mistyvori</div>
+                    <div class="workspace-sub truncate">${role.label}</div>
+                  </div>
+                </div>
+                <button type="button" class="icon-btn-sm" onclick="window.MistyvoriApp.toggleMobileSidebar(false)" title="Tutup">
+                  ${ico('chevrons-left', 14)}
+                </button>
+              </div>
+
+              ${mainLinks ? `
+                <div class="nav-section">
+                  <div class="nav-section-label">Utama</div>
+                  <nav class="nav-list">${mainLinks}</nav>
+                </div>
+              ` : ''}
+
+              ${warehouseLinks ? `
+                <div class="nav-section">
+                  <div class="nav-section-label">Gudang</div>
+                  <nav class="nav-list">${warehouseLinks}</nav>
+                </div>
+              ` : ''}
+
+              <div class="nav-section">
+                <div class="nav-section-label">Lainnya</div>
+                <nav class="nav-list">
+                  <button type="button" onclick="window.MistyvoriApp.openGuideModal()" class="nav-item">
+                    ${ico('file-text', 16)}
+                    <span class="truncate">Kamus Istilah</span>
+                  </button>
+                  <button type="button" onclick="window.MistyvoriApp.resetDemoData()" class="nav-item">
+                    ${ico('rotate-ccw', 16)}
+                    <span class="truncate">Reset Data</span>
+                  </button>
+                </nav>
+              </div>
+            </div>
+
+            <div class="sidebar-footer">
+              <button type="button" class="profile-card" style="width:100%;text-align:left;cursor:pointer" onclick="window.MistyvoriApp.toggleRoleMenu(event)" title="Ganti Peran">
+                <div class="workspace-brand">
+                  <div class="avatar-sq" style="background:${role.color}">${role.code}</div>
+                  <div class="truncate">
+                    <div style="font-size:12.5px;font-weight:700;color:#141414" class="truncate">${role.label}</div>
+                    <div style="font-size:10.5px;color:#71717A" class="truncate">Ganti peran</div>
+                  </div>
+                </div>
+                <span class="profile-btn" style="background:#F6F6F7;color:#52525B">
+                  ${ico('arrow-left-right', 13)}
+                </span>
+              </button>
+            </div>
+          </aside>
+
+          <div class="main-col">
+            <header class="topbar">
+              <div class="topbar-left">
+                <button type="button" class="mobile-menu-btn" onclick="window.MistyvoriApp.toggleMobileSidebar(true)" aria-label="Menu">
+                  ${ico('menu', 17)}
+                </button>
+                <div class="search-wrap">
+                  <span class="search-ico">${ico('search', 15)}</span>
+                  <input id="global-search" class="search-input" type="text" placeholder="Cari pesanan, produk, SKU, vendor..." />
+                  <span class="kbd-chip hide-sm">⌘ K</span>
+                </div>
+              </div>
+
+              <div class="topbar-right">
+                <!-- Role Switcher (Overlapping division badges — no personal names) -->
+                <div class="role-switcher-wrap">
+                  <button type="button" class="role-trigger" onclick="window.MistyvoriApp.toggleRoleMenu(event)" aria-label="Ganti Peran">
+                    <span class="role-stack hide-sm">
+                      <span class="avatar-circle" style="background:#141414">OW</span>
+                      <span class="avatar-circle" style="background:#F45D2F">PN</span>
+                      <span class="avatar-circle" style="background:#3F3F46">GD</span>
+                    </span>
+                    <span class="role-active-label">
+                      <span class="role-dot" style="background:${role.color}"></span>
+                      ${role.short}
+                    </span>
+                  </button>
+
+                  <div id="role-menu" class="role-menu" role="menu">
+                    <div class="role-menu-head">Pilih Peran</div>
+                    ${ROLES.map(r => `
+                      <button type="button" class="role-option ${r.id === role.id ? 'is-active' : ''}" onclick="window.MistyvoriApp.setRole('${r.id}')">
+                        <span class="role-opt-badge" style="background:${r.color}">${r.code}</span>
+                        <span class="role-opt-label">${r.label}</span>
+                        <span class="role-opt-count num">${r.menus.length} menu</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <div class="v-divider hide-sm"></div>
+
+                <button type="button" class="bell-btn" onclick="window.MistyvoriApp.openAlertsModal()" title="Notifikasi">
+                  ${ico('bell', 16)}
+                  <span class="bell-dot"></span>
+                </button>
+                <button type="button" class="btn btn-coral" onclick="window.MistyvoriApp.exportCurrentCSV()">
+                  ${ico('download', 14)}
+                  <span>Export</span>
+                </button>
+              </div>
+            </header>
+
+            <section class="page-header">
+              <div>
+                <h1 id="page-title" class="page-title"></h1>
+                <p id="page-subtitle" class="page-subtitle"></p>
+              </div>
+            </section>
+
+            <main id="workspace-root" class="workspace"></main>
+          </div>
+        </div>
+      </div>
+
+      <nav class="mobile-bottom-nav" aria-label="Navigasi Mobile">
+        <a href="${PAGE_FILES[role.menus[0] || 'orders']}" class="${mobCls(role.menus[0])}">${ico('bar-chart-3', 14)} Utama</a>
+        ${role.menus[1] ? `<a href="${PAGE_FILES[role.menus[1]]}" class="${mobCls(role.menus[1])}">${ico('package-check', 14)} Kerja</a>` : ''}
+        <button type="button" class="mobile-nav-btn" onclick="window.MistyvoriApp.toggleRoleMenu(event)">${ico('users', 14)} ${role.short}</button>
+      </nav>
+
+      <div id="modal-root" class="modal-backdrop">
+        <div id="modal-card" class="modal-card"></div>
+      </div>
+      <div id="toast-root" class="toast-root"></div>
+    `;
+  }
+
+  return { PAGE_FILES, ROLES, getRoleObj, renderShell };
+})();
