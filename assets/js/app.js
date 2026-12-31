@@ -125,7 +125,7 @@ window.MistyvoriApp = (function () {
   const MENU_META = {
     dashboard: {
       defaultSub: 'overview',
-      title: 'Ringkasan',
+      title: 'Dashboard',
       subtitle: ''
     },
     orders: {
@@ -161,6 +161,11 @@ window.MistyvoriApp = (function () {
     intelligence: {
       defaultSub: 'capital',
       title: 'Analisis Stok',
+      subtitle: ''
+    },
+    finance: {
+      defaultSub: 'placeholder',
+      title: 'Keuangan',
       subtitle: ''
     }
   };
@@ -244,6 +249,18 @@ window.MistyvoriApp = (function () {
       case 'fulfillment': root.innerHTML = window.MistyvoriViewsDEF.renderFulfillment(state, ui, appCtx); break;
       case 'exchange': root.innerHTML = window.MistyvoriViewsDEF.renderExchange(state, ui, appCtx); break;
       case 'intelligence': root.innerHTML = window.MistyvoriViewsDEF.renderIntelligence(state, ui, appCtx); break;
+      case 'finance':
+        root.innerHTML = `
+          <div class="bento-card" style="padding:56px 24px;text-align:center">
+            <div style="width:52px;height:52px;border-radius:16px;background:#F6F6F7;color:#18181B;display:inline-flex;align-items:center;justify-content:center;margin-bottom:14px">
+              ${ico('landmark', 24)}
+            </div>
+            <div style="margin-bottom:8px"><span class="badge badge-neutral">Menyusul</span></div>
+            <h2 class="card-title" style="font-size:18px">Keuangan &amp; Akuntansi</h2>
+            <p class="card-desc" style="max-width:420px;margin:6px auto 0">Isi modul keuangan &amp; akuntansi sedang dikerjakan terpisah dan akan diintegrasikan ke halaman ini.</p>
+          </div>
+        `;
+        break;
     }
     enhanceCollapsiblePanels(root);
   }

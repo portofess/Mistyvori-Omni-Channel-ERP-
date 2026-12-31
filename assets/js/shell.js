@@ -12,10 +12,11 @@ window.MistyvoriShell = (function () {
     locations: 'c-lokasi-rak.html',
     fulfillment: 'd-ambil-kemas-kirim.html',
     exchange: 'e-retur-penukaran.html',
-    intelligence: 'f-analisis-stok.html'
+    intelligence: 'f-analisis-stok.html',
+    finance: 'keuangan.html'
   };
 
-  // Division / Role definitions (4 core roles + Semua Akses, NO Keuangan, NO personal names)
+  // Division / Role definitions (4 core roles + Semua Akses, NO personal names)
   const ROLES = [
     {
       id: 'all',
@@ -24,7 +25,7 @@ window.MistyvoriShell = (function () {
       short: 'Semua',
       color: '#18181B',
       home: 'orders',
-      menus: ['dashboard', 'orders', 'inbound', 'multiwh', 'locations', 'fulfillment', 'exchange', 'intelligence']
+      menus: ['dashboard', 'orders', 'inbound', 'multiwh', 'locations', 'fulfillment', 'exchange', 'intelligence', 'finance']
     },
     {
       id: 'owner',
@@ -33,7 +34,7 @@ window.MistyvoriShell = (function () {
       short: 'Owner',
       color: '#141414',
       home: 'dashboard',
-      menus: ['dashboard', 'intelligence', 'multiwh']
+      menus: ['dashboard', 'intelligence', 'multiwh', 'finance']
     },
     {
       id: 'sales',
@@ -79,8 +80,9 @@ window.MistyvoriShell = (function () {
     const mobCls = key => (key === activePage ? 'mobile-nav-btn is-active' : 'mobile-nav-btn');
 
     const mainLinks = [
-      can('dashboard') ? `<a href="${PAGE_FILES.dashboard}" data-nav="dashboard" class="${navCls('dashboard')}">${ico('bar-chart-3', 16)}<span class="truncate">Ringkasan</span></a>` : '',
-      can('orders') ? `<a href="${PAGE_FILES.orders}" data-nav="orders" class="${navCls('orders')}">${ico('shopping-bag', 16)}<span class="truncate">Pesanan</span><span id="badge-orders" class="nav-counter is-coral num">3</span></a>` : ''
+      can('dashboard') ? `<a href="${PAGE_FILES.dashboard}" data-nav="dashboard" class="${navCls('dashboard')}">${ico('bar-chart-3', 16)}<span class="truncate">Dashboard</span></a>` : '',
+      can('orders') ? `<a href="${PAGE_FILES.orders}" data-nav="orders" class="${navCls('orders')}">${ico('shopping-bag', 16)}<span class="truncate">Pesanan</span><span id="badge-orders" class="nav-counter is-coral num">3</span></a>` : '',
+      can('finance') ? `<a href="${PAGE_FILES.finance}" data-nav="finance" class="${navCls('finance')}">${ico('landmark', 16)}<span class="truncate">Keuangan</span><span class="nav-counter">Soon</span></a>` : ''
     ].filter(Boolean).join('');
 
     const warehouseLinks = [
