@@ -6,20 +6,54 @@
 window.MistyvoriApp = (function () {
   const STORAGE_KEY = 'mistyvori_retail_v2_state';
   const ROLE_KEY = 'mistyvori_active_role_v1';
+  const COLLAPSE_KEY = 'mistyvori_sidebar_collapsed_v1';
 
   let state = loadState();
   let ui = {
     activeMenu: 'orders',
     activeRole: loadRole(),
+    sidebarCollapsed: loadCollapsed(),
     subTab: 'process',
     searchQuery: '',
     selectedOrderIds: [],
     selectedBarcodePoId: 'PO-MV-2026-041',
     selectedBinId: 'A-01-02',
+    skuCategoryFilter: 'ALL',
+    skuCollectionFilter: 'ALL',
+    posLocation: 'Toko Bandung',
+    posPayment: 'QRIS',
+    posCart: [],
     openPanels: {},
     pickFeedback: null,
     packFeedback: null
   };
+
+  function loadCollapsed() {
+    try { return localStorage.getItem(COLLAPSE_KEY) === '1'; } catch (e) { return false; }
+  }
+
+  function saveCollapsed(val) {
+    try { localStorage.setItem(COLLAPSE_KEY, val ? '1' : '0'); } catch (e) { /* ignore */ }
+  }
+
+  function toggleSidebarCollapse() {
+    // On mobile / tablet drawer mode, close the slide-over drawer
+    if (typeof window !== 'undefined' && window.innerWidth && window.innerWidth <= 1024) {
+      toggleMobileSidebar(false);
+      return;
+    }
+    ui.sidebarCollapsed = !ui.sidebarCollapsed;
+    saveCollapsed(ui.sidebarCollapsed);
+    const frame = document.getElementById('app-frame');
+    const btn = document.getElementById('sidebar-collapse-btn');
+    if (frame) frame.classList.toggle('is-sidebar-collapsed', ui.sidebarCollapsed);
+    if (btn) {
+      const tip = ui.sidebarCollapsed ? 'Perluas Menu' : 'Perkecil Menu';
+      btn.title = tip;
+      btn.setAttribute('aria-label', tip);
+      btn.innerHTML = ico(ui.sidebarCollapsed ? 'chevrons-right' : 'chevrons-left', 14);
+    }
+  }
 
   function loadRole() {
     try { return localStorage.getItem(ROLE_KEY) || 'all'; } catch (e) { return 'all'; }
@@ -55,7 +89,7 @@ window.MistyvoriApp = (function () {
       ui.subTab = MENU_META[target].defaultSub;
     }
     if (window.MistyvoriShell) {
-      window.MistyvoriShell.renderShell(ui.activeMenu, ui.activeRole);
+      window.MistyvoriShell.renderShell(ui.activeMenu, ui.activeRole, ui.sidebarCollapsed);
       bindShellEvents();
     }
     updateNavigationUI();
@@ -131,6 +165,16 @@ window.MistyvoriApp = (function () {
     orders: {
       defaultSub: 'process',
       title: 'Pesanan',
+      subtitle: ''
+    },
+    products: {
+      defaultSub: 'sku',
+      title: 'Produk & Stok',
+      subtitle: ''
+    },
+    pos: {
+      defaultSub: 'pos',
+      title: 'Kasir',
       subtitle: ''
     },
     inbound: {
@@ -243,6 +287,8 @@ window.MistyvoriApp = (function () {
     switch (ui.activeMenu) {
       case 'dashboard': root.innerHTML = window.MistyvoriViewsMain.renderDashboard(state, ui, appCtx); break;
       case 'orders': root.innerHTML = window.MistyvoriViewsMain.renderOrders(state, ui, appCtx); break;
+      case 'products': root.innerHTML = window.MistyvoriViewsProdukKasir.renderProducts(state, ui, appCtx); break;
+      case 'pos': root.innerHTML = window.MistyvoriViewsProdukKasir.renderPos(state, ui, appCtx); break;
       case 'inbound': root.innerHTML = window.MistyvoriViewsABC.renderInbound(state, ui, appCtx); break;
       case 'multiwh': root.innerHTML = window.MistyvoriViewsABC.renderMultiWarehouse(state, ui, appCtx); break;
       case 'locations': root.innerHTML = window.MistyvoriViewsABC.renderLocations(state, ui, appCtx); break;
@@ -822,6 +868,230 @@ window.MistyvoriApp = (function () {
   }
 
   // =========================================================================
+  // HANDLERS: GELOMBANG 1 — PRODUK & SKU, SINKRON STOK, KANAL, POS, OPNAME
+  // =========================================================================
+  function setSkuFilter(kind, val) {
+    if (kind === 'cat') ui.skuCategoryFilter = val;
+    else ui.skuCollectionFilter = val;
+    renderWorkspace();
+  }
+
+  function submitSkuMatrix(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const name = String(fd.get('name')).trim();
+    const category = fd.get('category');
+    const collection = fd.get('collection');
+    const hpp = Number(fd.get('hpp')) || 140000;
+    const price = Number(fd.get('price')) || 359000;
+    const colors = String(fd.get('colors')).split(',').map(s => s.trim()).filter(Boolean);
+    const sizes = String(fd.get('sizes')).split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+    const prefix = name.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || 'PRD';
+    let created = 0;
+
+    colors.forEach(col => {
+      const colCode = col.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || 'CLR';
+      sizes.forEach(sz => {
+        const sku = `${prefix}-${colCode}-${sz}`;
+        if (!state.skuList.some(x => x.sku === sku)) {
+          state.skuList.unshift({
+            sku, name, category, collection, color: col, size: sz,
+            stock: 0, hpp,
+            priceShopee: price, priceTiktok: Math.max(0, price - 5000), priceWeb: Math.max(0, price - 15000), priceStore: price,
+            bin: 'A-02-03', history: ['SKU dibuat otomatis via Matriks']
+          });
+          created++;
+        }
+      });
+    });
+
+    ui.openPanels[`${ui.activeMenu}:${ui.subTab}:0`] = false;
+    saveState(); renderWorkspace();
+    showToast(`${created} SKU baru untuk "${name}" berhasil dibuat otomatis!`);
+  }
+
+  function openSkuHistory(sku) {
+    const item = state.skuList.find(s => s.sku === sku);
+    if (!item) return;
+    openModal(`
+      <div class="modal-head">
+        <div><span class="badge badge-dark mono">${esc(item.sku)}</span><h3 class="card-title" style="margin-top:4px">${esc(item.name)} (${esc(item.color)} · ${esc(item.size)})</h3></div>
+        <button type="button" class="icon-btn-sm" onclick="window.MistyvoriApp.closeModal()">${ico('x', 15)}</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${item.history.map(h => `<div class="bento-well" style="padding:10px 12px;font-size:12.5px">${esc(h)}</div>`).join('')}
+      </div>
+      <div class="modal-foot"><button type="button" class="btn btn-obsidian" onclick="window.MistyvoriApp.closeModal()">Tutup</button></div>
+    `, true);
+  }
+
+  function openSkuPriceModal(sku) {
+    const item = state.skuList.find(s => s.sku === sku);
+    if (!item) return;
+    openModal(`
+      <div class="modal-head">
+        <div><h3 class="card-title">Edit Harga · ${esc(item.sku)}</h3><p class="card-desc">${esc(item.name)} (${esc(item.color)} · ${esc(item.size)})</p></div>
+        <button type="button" class="icon-btn-sm" onclick="window.MistyvoriApp.closeModal()">${ico('x', 15)}</button>
+      </div>
+      <form onsubmit="window.MistyvoriApp.submitSkuPrice(event, '${esc(item.sku)}')">
+        <div class="form-grid-2">
+          <div class="form-group"><label class="form-label">Shopee</label><input name="priceShopee" type="number" value="${item.priceShopee}" class="form-control num text-bold" /></div>
+          <div class="form-group"><label class="form-label">TikTok Shop</label><input name="priceTiktok" type="number" value="${item.priceTiktok}" class="form-control num text-bold" /></div>
+          <div class="form-group"><label class="form-label">Website</label><input name="priceWeb" type="number" value="${item.priceWeb}" class="form-control num text-bold" /></div>
+          <div class="form-group"><label class="form-label">Toko / Event</label><input name="priceStore" type="number" value="${item.priceStore}" class="form-control num text-bold" /></div>
+        </div>
+        <div class="modal-foot"><button type="button" class="btn btn-outline" onclick="window.MistyvoriApp.closeModal()">Batal</button><button type="submit" class="btn btn-coral">Simpan Harga</button></div>
+      </form>
+    `, true);
+  }
+
+  function submitSkuPrice(e, sku) {
+    e.preventDefault();
+    const item = state.skuList.find(s => s.sku === sku);
+    if (!item) return;
+    const fd = new FormData(e.target);
+    item.priceShopee = Number(fd.get('priceShopee')) || 0;
+    item.priceTiktok = Number(fd.get('priceTiktok')) || 0;
+    item.priceWeb = Number(fd.get('priceWeb')) || 0;
+    item.priceStore = Number(fd.get('priceStore')) || 0;
+    saveState(); closeModal(); renderWorkspace();
+    showToast(`Harga per kanal untuk ${sku} diperbarui.`);
+  }
+
+  function simSharedSale(channel) {
+    const sd = state.sharedStockDemo;
+    if (channel === 'cancel') {
+      if (sd.soldShopee > 0) sd.soldShopee -= 1;
+      showToast('Pesanan batal — 1 pcs dikembalikan ke semua kanal!', 'info');
+    } else {
+      const rem = sd.initial - sd.soldShopee - sd.soldTiktok - sd.soldWeb - sd.soldOffline;
+      if (rem <= sd.safetyStock) {
+        showToast(`Tertahan Stok Aman (Safety Stock ${sd.safetyStock} pcs) — mencegah overselling!`, 'warning');
+        return;
+      }
+      if (channel === 'shopee') sd.soldShopee += 1;
+      if (channel === 'tiktok') sd.soldTiktok += 1;
+      if (channel === 'web') sd.soldWeb += 1;
+      if (channel === 'offline') sd.soldOffline += 1;
+      showToast(`Terjual 1 pcs di ${channel} — stok serentak diperbarui di semua kanal.`);
+    }
+    saveState(); renderWorkspace();
+  }
+
+  function submitSafetyStock(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    state.sharedStockDemo.safetyStock = Math.max(0, Number(fd.get('safetyStock')) || 0);
+    state.sharedStockDemo.quotas.shopee = Number(fd.get('qShopee')) || 0;
+    state.sharedStockDemo.quotas.tiktok = Number(fd.get('qTiktok')) || 0;
+    const qRem = Number(fd.get('qWeb')) || 0;
+    state.sharedStockDemo.quotas.web = Math.round(qRem * 0.65);
+    state.sharedStockDemo.quotas.offline = qRem - state.sharedStockDemo.quotas.web;
+    ui.openPanels[`${ui.activeMenu}:${ui.subTab}:0`] = false;
+    saveState(); renderWorkspace();
+    showToast('Aturan stok aman & kuota kanal berhasil disimpan.');
+  }
+
+  function retrySyncLog(id) {
+    const log = state.syncLogs.find(l => l.id === id);
+    if (!log) return;
+    log.status = 'Berhasil';
+    log.time = 'Baru saja';
+    log.message = 'Sinkronisasi ulang berhasil — stok kembali selaras';
+    saveState(); renderWorkspace();
+    showToast(`${log.channel} berhasil disinkron ulang!`);
+  }
+
+  function syncSingleChannel(id) {
+    const ch = state.salesChannels.find(c => c.id === id);
+    if (!ch) return;
+    if (ch.status !== 'Manual') {
+      ch.status = 'Terhubung';
+      ch.lastSync = 'Baru saja';
+    }
+    saveState(); renderWorkspace();
+    showToast(`Kanal ${ch.name} selesai diperiksa.`);
+  }
+
+  // KASIR (POS)
+  function setPosLocation(loc) { ui.posLocation = loc; renderWorkspace(); }
+  function setPosPayment(method) { ui.posPayment = method; renderWorkspace(); }
+
+  function addToPosCart(sku) {
+    const prod = state.skuList.find(s => s.sku === sku);
+    if (!prod) return;
+    const existing = ui.posCart.find(c => c.sku === sku);
+    if (existing) existing.qty += 1;
+    else ui.posCart.push({ sku: prod.sku, name: `${prod.name} (${prod.color} · ${prod.size})`, price: prod.priceStore, qty: 1 });
+    renderWorkspace();
+  }
+
+  function changePosQty(sku, delta) {
+    const item = ui.posCart.find(c => c.sku === sku);
+    if (!item) return;
+    item.qty += delta;
+    if (item.qty <= 0) ui.posCart = ui.posCart.filter(c => c.sku !== sku);
+    renderWorkspace();
+  }
+
+  function clearPosCart() { ui.posCart = []; renderWorkspace(); }
+
+  function checkoutPos() {
+    if (ui.posCart.length === 0) { showToast('Keranjang masih kosong.', 'warning'); return; }
+    const total = ui.posCart.reduce((s, i) => s + i.price * i.qty, 0);
+    const totalQty = ui.posCart.reduce((s, i) => s + i.qty, 0);
+    const summary = ui.posCart.map(i => `${i.name} × ${i.qty}`).join(', ');
+
+    // Deduct SKU stock & sync to Toko Bandung / Event Sold!
+    ui.posCart.forEach(item => {
+      const s = state.skuList.find(x => x.sku === item.sku);
+      if (s && s.stock >= item.qty) s.stock -= item.qty;
+    });
+    if (ui.posLocation === 'Toko Bandung') {
+      const wh = state.warehouses.find(w => w.id === 'WH-STR-BDG');
+      if (wh && wh.totalPcs >= totalQty) wh.totalPcs -= totalQty;
+    } else {
+      state.activeEvent.soldQty += totalQty;
+    }
+
+    const id = `POS-2612-0${state.posTransactions.length + 1}`;
+    state.posTransactions.unshift({ id, location: ui.posLocation, items: summary, total, method: ui.posPayment, time: 'Baru saja' });
+    ui.posCart = [];
+    saveState(); updateNavigationUI(); renderWorkspace();
+    showToast(`Pembayaran ${id} (${fmtRp(total)}) berhasil — stok ${ui.posLocation} otomatis diperbarui!`);
+  }
+
+  // STOCK OPNAME (DI DALAM GUDANG & EVENT)
+  function startNewOpname(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    state.opnameSession.id = `OPN-2612-0${Math.floor(2 + Math.random() * 8)}`;
+    state.opnameSession.location = fd.get('location');
+    state.opnameSession.date = fd.get('date');
+    ui.openPanels[`${ui.activeMenu}:${ui.subTab}:0`] = false;
+    saveState(); renderWorkspace();
+    showToast(`Sesi ${state.opnameSession.id} di ${state.opnameSession.location} dimulai.`);
+  }
+
+  function updateOpnameQty(idx, val) {
+    const item = state.opnameSession.items[idx];
+    if (!item) return;
+    item.physicalQty = Math.max(0, Number(val) || 0);
+    item.status = item.physicalQty === item.systemQty ? 'Sesuai' : 'Selisih';
+    saveState(); renderWorkspace();
+  }
+
+  function applyOpnameAdjustments() {
+    const diffs = state.opnameSession.items.filter(i => i.physicalQty !== i.systemQty);
+    if (diffs.length === 0) { showToast('Semua stok sudah sesuai, tidak ada selisih.', 'info'); return; }
+    diffs.forEach(i => { i.status = 'Menunggu ACC Owner'; });
+    saveState(); renderWorkspace();
+    showToast(`${diffs.length} item selisih diajukan untuk persetujuan koreksi stok Owner.`);
+  }
+
+  function getState() { return state; }
+
+  // =========================================================================
   // UTILITIES: ALERTS, KAMUS ISTILAH & PRD MODAL, EXPORT CSV, RESET
   // =========================================================================
   function openAlertsModal() {
@@ -869,6 +1139,12 @@ window.MistyvoriApp = (function () {
     } else if (ui.activeMenu === 'intelligence') {
       headers = ['Produk', 'Stok', 'HPP', 'Modal_Tertahan', 'Umur_Hari', 'Kategori', 'Saran'];
       rows = state.inventoryAgingCore.map(x => [x.product, x.stock, x.hpp, x.stock * x.hpp, x.ageDays, x.velocity, x.recommendation]);
+    } else if (ui.activeMenu === 'products') {
+      headers = ['SKU', 'Produk', 'Kategori', 'Koleksi', 'Warna', 'Ukuran', 'Stok', 'Shopee', 'Web', 'Rak'];
+      rows = state.skuList.map(s => [s.sku, s.name, s.category, s.collection, s.color, s.size, s.stock, s.priceShopee, s.priceWeb, s.bin]);
+    } else if (ui.activeMenu === 'pos') {
+      headers = ['ID', 'Lokasi', 'Item', 'Pembayaran', 'Waktu', 'Total'];
+      rows = state.posTransactions.map(t => [t.id, t.location, t.items, t.method, t.time, t.total]);
     }
     const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -900,9 +1176,10 @@ window.MistyvoriApp = (function () {
     } catch (e) { /* ignore */ }
 
     if (window.MistyvoriShell) {
-      window.MistyvoriShell.renderShell(ui.activeMenu, ui.activeRole);
+      window.MistyvoriShell.renderShell(ui.activeMenu, ui.activeRole, ui.sidebarCollapsed);
     }
     bindShellEvents();
+    if (window.MistyvoriAI) window.MistyvoriAI.mount();
     updateNavigationUI();
     renderWorkspace();
   }
@@ -935,7 +1212,7 @@ window.MistyvoriApp = (function () {
   document.addEventListener('DOMContentLoaded', init);
 
   return {
-    switchMenu, switchSubTab, toggleMobileSidebar, closeModal, showToast,
+    switchMenu, switchSubTab, toggleMobileSidebar, toggleSidebarCollapse, closeModal, showToast,
     toggleRoleMenu, setRole,
     syncMarketplaceOrders, submitManualOrder, toggleOrderSelect, toggleSelectAllOrders, selectAllNewOrders, bulkProcessOrders, bulkPrintWaybills, markOrderDelivered, submitCancelOrder,
     recalcInboundPreview, submitInboundForm, submitNewPOOnly, selectBarcodePo, openInboundDetail, openBarcodeModal,
@@ -944,6 +1221,11 @@ window.MistyvoriApp = (function () {
     verifyPickScan, runPickScan, verifyPackCheck, testPackMismatch, handoverToCourier,
     recalcExchangePreview, submitExchangeForm, advanceExchangeStage,
     submitStockActionPlan,
+    setSkuFilter, submitSkuMatrix, openSkuHistory, openSkuPriceModal, submitSkuPrice,
+    simSharedSale, submitSafetyStock, retrySyncLog, syncSingleChannel,
+    setPosLocation, setPosPayment, addToPosCart, changePosQty, clearPosCart, checkoutPos,
+    startNewOpname, updateOpnameQty, applyOpnameAdjustments,
+    getState,
     openAlertsModal, openGuideModal, exportCurrentCSV, resetDemoData
   };
 })();

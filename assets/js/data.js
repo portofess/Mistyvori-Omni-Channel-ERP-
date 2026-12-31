@@ -351,7 +351,107 @@ window.MistyvoriData = (function () {
     stockActionPlans: [
       { id: 'ACT-01', product: 'Lana Dress', actionType: 'Cuci Gudang (Clearance Sale)', targetQty: 600, note: 'Diskon 35% di Live TikTok & Bazar Akhir Tahun untuk mencairkan modal Rp84 juta', pic: 'Tim Marketing & Event', status: 'Sedang Berjalan' },
       { id: 'ACT-02', product: 'Ruma Tunik', actionType: 'Paket Bundling dengan Scarf', targetQty: 400, note: 'Bundling Ruma Tunik + Voal Scarf hemat Rp45.000', pic: 'Admin Shopee & Website', status: 'Direncanakan' }
-    ]
+    ],
+
+    // =====================================================================
+    // GELOMBANG 1: PRODUK & MATRIKS SKU, SINKRON STOK, 9 KANAL, KASIR POS
+    // =====================================================================
+    skuList: [
+      { sku: 'AZT-BLK-SM', name: 'Aziza Tunik', category: "Women's Wear", collection: 'Raya Collections', color: 'Hitam', size: 'SM', stock: 120, hpp: 150000, priceShopee: 414000, priceTiktok: 409000, priceWeb: 399000, priceStore: 414000, bin: 'A-01-02', history: ['+965 Masuk PO-MV-2026-041', '-15 Terjual TikTok', '-10 Terjual Shopee'] },
+      { sku: 'AZT-BLK-LXL', name: 'Aziza Tunik', category: "Women's Wear", collection: 'Raya Collections', color: 'Hitam', size: 'LXL', stock: 90, hpp: 150000, priceShopee: 414000, priceTiktok: 409000, priceWeb: 399000, priceStore: 414000, bin: 'A-01-03', history: ['+120 Masuk Batch 01', '-30 Terjual Multi-Kanal'] },
+      { sku: 'AZT-CRM-SM', name: 'Aziza Tunik', category: "Women's Wear", collection: 'Raya Collections', color: 'Cream', size: 'SM', stock: 75, hpp: 150000, priceShopee: 414000, priceTiktok: 409000, priceWeb: 399000, priceStore: 414000, bin: 'B-03-01', history: ['+100 Masuk Batch 01', '-25 Terjual Website & Toko'] },
+      { sku: 'RMT-MCH-SM', name: 'Ruma Tunik', category: "Women's Wear", collection: 'Meraih', color: 'Mocha', size: 'SM', stock: 110, hpp: 110000, priceShopee: 294000, priceTiktok: 289000, priceWeb: 279000, priceStore: 294000, bin: 'B-01-01', history: ['+438 Masuk PO-MV-2026-042', '-48 Terjual Event'] },
+      { sku: 'LND-SGE-SM', name: 'Lana Dress', category: "Women's Wear", collection: 'Somewhere', color: 'Sage', size: 'SM', stock: 142, hpp: 140000, priceShopee: 334000, priceTiktok: 329000, priceWeb: 319000, priceStore: 334000, bin: 'A-02-01', history: ['+494 Masuk PO-MV-2026-039', '-24 Retur Lolos QC'] },
+      { sku: 'ZKK-NVY-LXL', name: 'Zea Koko', category: "Men's Wear", collection: 'Menyapa Kembali', color: 'Navy', size: 'LXL', stock: 128, hpp: 132000, priceShopee: 264000, priceTiktok: 259000, priceWeb: 249000, priceStore: 264000, bin: 'B-02-01', history: ['+528 Masuk PO-MV-2026-040', '-90 Transfer Cabang'] },
+      { sku: 'FRK-WHT-SM', name: 'Fara Koko', category: "Men's Wear", collection: 'Hajj & Umrah', color: 'Putih Tulang', size: 'SM', stock: 58, hpp: 128000, priceShopee: 264000, priceTiktok: 259000, priceWeb: 249000, priceStore: 264000, bin: 'B-02-02', history: ['+80 Masuk Batch 01', '-22 Terjual Shopee'] },
+      { sku: 'SCF-CRM-ALL', name: 'Voal Daily Scarf', category: 'Muslim Essentials', collection: 'Hajj & Umrah', color: 'Cream', size: 'All Size', stock: 240, hpp: 42000, priceShopee: 99000, priceTiktok: 95000, priceWeb: 89000, priceStore: 99000, bin: 'C-01-01', history: ['+720 Masuk PO-MV-2026-038', '-120 Terjual Live'] }
+    ],
+
+    sharedStockDemo: {
+      sku: 'AZT-BLK-SM',
+      product: 'Aziza Tunik (Hitam · SM)',
+      initial: 100,
+      soldShopee: 10,
+      soldTiktok: 15,
+      soldWeb: 5,
+      soldOffline: 8,
+      safetyStock: 5,
+      preventDouble: true,
+      quotas: { shopee: 40, tiktok: 30, web: 20, offline: 10 }
+    },
+
+    syncLogs: [
+      { id: 'SYN-01', channel: 'Shopee', sku: 'AZT-BLK-SM', message: 'Batas panggilan API tercapai (rate limit) — perlu sinkron ulang', time: '09:12 WIB', status: 'Gagal' },
+      { id: 'SYN-02', channel: 'TikTok Shop', sku: 'RMT-MCH-SM', message: 'Stok diperbarui serentak (110 pcs)', time: '09:15 WIB', status: 'Berhasil' },
+      { id: 'SYN-03', channel: 'Website Mistyvori', sku: 'AZT-BLK-SM', message: 'Stok diperbarui serentak (62 pcs)', time: '09:15 WIB', status: 'Berhasil' }
+    ],
+
+    salesChannels: [
+      { id: 'CH-1', name: 'Shopee', type: 'Marketplace', accounts: 2, status: 'Terhubung', lastSync: '2 mnt lalu' },
+      { id: 'CH-2', name: 'TikTok Shop', type: 'Social Commerce', accounts: 1, status: 'Terhubung', lastSync: '1 mnt lalu' },
+      { id: 'CH-3', name: 'Tokopedia', type: 'Marketplace', accounts: 1, status: 'Terhubung', lastSync: '5 mnt lalu' },
+      { id: 'CH-4', name: 'Lazada', type: 'Marketplace', accounts: 1, status: 'Perlu Cek', lastSync: '1 jam lalu' },
+      { id: 'CH-5', name: 'Website Mistyvori', type: 'Direct Sales', accounts: 1, status: 'Terhubung', lastSync: 'Real-time' },
+      { id: 'CH-6', name: 'WhatsApp', type: 'Direct Sales & CS', accounts: 2, status: 'Manual', lastSync: '-' },
+      { id: 'CH-7', name: 'Instagram', type: 'Social Commerce', accounts: 1, status: 'Manual', lastSync: '-' },
+      { id: 'CH-8', name: 'Toko Bandung', type: 'Retail (POS)', accounts: 1, status: 'Terhubung', lastSync: 'Real-time' },
+      { id: 'CH-9', name: 'Pameran / Event', type: 'Bazar (POS)', accounts: 1, status: 'Terhubung', lastSync: 'Real-time' }
+    ],
+
+    posTransactions: [
+      { id: 'POS-2612-01', location: 'Toko Bandung', items: 'Aziza Tunik (Hitam · SM) × 1', total: 414000, method: 'QRIS', time: '09:05 WIB' },
+      { id: 'POS-2612-02', location: 'Pameran 7 Hari', items: 'Voal Daily Scarf × 2', total: 198000, method: 'Tunai', time: '09:18 WIB' }
+    ],
+
+    // =====================================================================
+    // TAB BARU: STOCK OPNAME (DI DALAM GUDANG & EVENT)
+    // =====================================================================
+    opnameSession: {
+      id: 'OPN-2612-01',
+      location: 'Gudang Pusat',
+      date: '31 Des 2026',
+      items: [
+        { sku: 'AZT-BLK-SM', product: 'Aziza Tunik (Hitam · SM)', bin: 'A-01-02', systemQty: 120, physicalQty: 120, status: 'Sesuai' },
+        { sku: 'AZT-BLK-LXL', product: 'Aziza Tunik (Hitam · LXL)', bin: 'A-01-03', systemQty: 90, physicalQty: 87, status: 'Selisih' },
+        { sku: 'AZT-CRM-SM', product: 'Aziza Tunik (Cream · SM)', bin: 'B-03-01', systemQty: 75, physicalQty: 75, status: 'Sesuai' },
+        { sku: 'RMT-MCH-SM', product: 'Ruma Tunik (Mocha · SM)', bin: 'B-01-01', systemQty: 110, physicalQty: 112, status: 'Selisih' },
+        { sku: 'ZKK-NVY-LXL', product: 'Zea Koko (Navy · LXL)', bin: 'B-02-01', systemQty: 128, physicalQty: 128, status: 'Sesuai' }
+      ]
+    },
+
+    // =====================================================================
+    // TAB BARU: ANALITIK JUAL (DI DALAM DASHBOARD)
+    // =====================================================================
+    salesAnalytics: {
+      aov: 318500,
+      cancelRate: 3.1,
+      returnRate: 2.4,
+      topChannel: 'Shopee',
+      revenueByChannel: [
+        { name: 'Shopee', revenue: 1200000000, pct: 40 },
+        { name: 'TikTok Shop', revenue: 900000000, pct: 30 },
+        { name: 'Toko & Event', revenue: 500000000, pct: 17 },
+        { name: 'Website', revenue: 400000000, pct: 13 }
+      ],
+      popularColors: [
+        { label: 'Hitam', pct: 38, hex: '#18181B' },
+        { label: 'Cream', pct: 27, hex: '#E8DCCB' },
+        { label: 'Sage', pct: 19, hex: '#9CAF9C' },
+        { label: 'Mocha', pct: 16, hex: '#9C7B63' }
+      ],
+      popularSizes: [
+        { label: 'SM', pct: 46 },
+        { label: 'LXL', pct: 39 },
+        { label: 'XXL', pct: 15 }
+      ],
+      collectionPerf: [
+        { name: 'Raya Collections', sold: 3420, revenue: 1320000000, stockLeft: 620 },
+        { name: 'Menyapa Kembali', sold: 2150, revenue: 640000000, stockLeft: 480 },
+        { name: 'Hajj & Umrah', sold: 1980, revenue: 460000000, stockLeft: 510 },
+        { name: 'Meraih', sold: 1120, revenue: 330000000, stockLeft: 800 },
+        { name: 'Somewhere', sold: 750, revenue: 250000000, stockLeft: 600 }
+      ]
+    }
   };
 
   function getClone() {

@@ -338,6 +338,9 @@ window.MistyvoriViewsABC = (function () {
         <button type="button" onclick="window.MistyvoriApp.switchSubTab('locations_7')" class="submenu-btn ${sub === 'locations_7' ? 'is-active' : ''}">
           ${ico('warehouse', 13)} 7 Lokasi
         </button>
+        <button type="button" onclick="window.MistyvoriApp.switchSubTab('opname')" class="submenu-btn ${sub === 'opname' ? 'is-active' : ''}">
+          ${ico('clipboard-list', 13)} Opname <span class="submenu-count num">${state.opnameSession.items.filter(i => i.physicalQty !== i.systemQty).length}</span>
+        </button>
       </div>
     `;
 
@@ -479,6 +482,71 @@ window.MistyvoriViewsABC = (function () {
                 `;
               }).join('')}
             </ol>
+          </div>
+        </div>
+      `;
+    }
+
+    // SUB 4: STOCK OPNAME (HITUNG FISIK & AJUKAN KOREKSI)
+    if (sub === 'opname') {
+      const op = state.opnameSession;
+      return `
+        ${subMenu}
+        <div class="input-panel">
+          <div class="input-panel-head">
+            <h2 class="card-title">Sesi Opname Baru</h2>
+          </div>
+          <form onsubmit="window.MistyvoriApp.startNewOpname(event)">
+            <div class="form-grid-3">
+              <div>
+                <label class="form-label">Lokasi Gudang</label>
+                <select name="location" class="form-control">
+                  <option>Gudang Pusat</option>
+                  <option>Toko Bandung</option>
+                  <option>Gudang Pameran</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label">Tanggal</label>
+                <input name="date" type="date" value="2026-12-31" required class="form-control num" />
+              </div>
+              <div style="display:flex;align-items:flex-end;justify-content:flex-end">
+                <button type="submit" class="btn btn-coral">${ico('plus', 14)} Mulai Sesi</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="bento-card">
+          <div class="card-head">
+            <div class="flex-row flex-wrap">
+              <h2 class="card-title">${esc(op.id)} · ${esc(op.location)}</h2>
+              <span class="badge badge-neutral num">${esc(op.date)}</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-obsidian" onclick="window.MistyvoriApp.applyOpnameAdjustments()">Ajukan Koreksi Selisih</button>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>SKU &amp; Produk</th><th class="text-center">Rak</th><th class="text-right">Sistem</th><th class="text-right">Fisik</th><th class="text-right">Selisih</th><th>Status</th></tr></thead>
+              <tbody>
+                ${op.items.map((item, idx) => {
+                  const diff = item.physicalQty - item.systemQty;
+                  const diffCls = diff === 0 ? 'badge-green' : diff < 0 ? 'badge-red' : 'badge-indigo';
+                  return `
+                    <tr>
+                      <td><div class="mono text-bold">${esc(item.sku)}</div><div class="text-muted">${esc(item.product)}</div></td>
+                      <td class="text-center mono">${esc(item.bin)}</td>
+                      <td class="text-right text-semi num">${fmt(item.systemQty)}</td>
+                      <td class="text-right" style="width:110px">
+                        <input type="number" min="0" value="${item.physicalQty}" onchange="window.MistyvoriApp.updateOpnameQty(${idx}, this.value)" class="form-control text-bold text-right num" style="height:34px" />
+                      </td>
+                      <td class="text-right"><span class="badge ${diffCls} num">${diff > 0 ? '+' + diff : diff}</span></td>
+                      <td><span class="badge ${diff === 0 ? 'badge-green' : 'badge-amber'}">${diff === 0 ? 'Sesuai' : item.status}</span></td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
           </div>
         </div>
       `;

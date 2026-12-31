@@ -7,6 +7,8 @@ window.MistyvoriShell = (function () {
   const PAGE_FILES = {
     dashboard: 'dashboard.html',
     orders: 'index.html',
+    products: 'produk-stok.html',
+    pos: 'kasir.html',
     inbound: 'a-barang-masuk.html',
     multiwh: 'b-banyak-gudang.html',
     locations: 'c-lokasi-rak.html',
@@ -25,7 +27,7 @@ window.MistyvoriShell = (function () {
       short: 'Semua',
       color: '#18181B',
       home: 'orders',
-      menus: ['dashboard', 'orders', 'inbound', 'multiwh', 'locations', 'fulfillment', 'exchange', 'intelligence', 'finance']
+      menus: ['dashboard', 'orders', 'products', 'pos', 'inbound', 'multiwh', 'locations', 'fulfillment', 'exchange', 'intelligence', 'finance']
     },
     {
       id: 'owner',
@@ -34,7 +36,7 @@ window.MistyvoriShell = (function () {
       short: 'Owner',
       color: '#141414',
       home: 'dashboard',
-      menus: ['dashboard', 'intelligence', 'multiwh', 'finance']
+      menus: ['dashboard', 'products', 'intelligence', 'multiwh', 'finance']
     },
     {
       id: 'sales',
@@ -43,7 +45,7 @@ window.MistyvoriShell = (function () {
       short: 'Penjualan',
       color: '#F45D2F',
       home: 'orders',
-      menus: ['orders', 'exchange', 'locations']
+      menus: ['orders', 'products', 'pos', 'exchange', 'locations']
     },
     {
       id: 'warehouse',
@@ -52,7 +54,7 @@ window.MistyvoriShell = (function () {
       short: 'Gudang',
       color: '#3F3F46',
       home: 'fulfillment',
-      menus: ['inbound', 'multiwh', 'locations', 'fulfillment']
+      menus: ['products', 'inbound', 'multiwh', 'locations', 'fulfillment']
     },
     {
       id: 'event',
@@ -60,8 +62,8 @@ window.MistyvoriShell = (function () {
       label: 'Tim Event',
       short: 'Event',
       color: '#EA580C',
-      home: 'multiwh',
-      menus: ['multiwh', 'locations']
+      home: 'pos',
+      menus: ['pos', 'multiwh', 'locations']
     }
   ];
 
@@ -69,7 +71,7 @@ window.MistyvoriShell = (function () {
     return ROLES.find(r => r.id === roleId) || ROLES[0];
   }
 
-  function renderShell(activePage, activeRoleId = 'all') {
+  function renderShell(activePage, activeRoleId = 'all', isCollapsed = false) {
     const root = document.getElementById('app-root');
     if (!root) return;
 
@@ -80,18 +82,23 @@ window.MistyvoriShell = (function () {
     const mobCls = key => (key === activePage ? 'mobile-nav-btn is-active' : 'mobile-nav-btn');
 
     const mainLinks = [
-      can('dashboard') ? `<a href="${PAGE_FILES.dashboard}" data-nav="dashboard" class="${navCls('dashboard')}">${ico('bar-chart-3', 16)}<span class="truncate">Dashboard</span></a>` : '',
-      can('orders') ? `<a href="${PAGE_FILES.orders}" data-nav="orders" class="${navCls('orders')}">${ico('shopping-bag', 16)}<span class="truncate">Pesanan</span><span id="badge-orders" class="nav-counter is-coral num">3</span></a>` : '',
-      can('finance') ? `<a href="${PAGE_FILES.finance}" data-nav="finance" class="${navCls('finance')}">${ico('landmark', 16)}<span class="truncate">Keuangan</span><span class="nav-counter">Soon</span></a>` : ''
+      can('dashboard') ? `<a href="${PAGE_FILES.dashboard}" data-nav="dashboard" class="${navCls('dashboard')}" title="Dashboard">${ico('bar-chart-3', 17)}<span class="nav-label truncate">Dashboard</span></a>` : '',
+      can('orders') ? `<a href="${PAGE_FILES.orders}" data-nav="orders" class="${navCls('orders')}" title="Pesanan">${ico('shopping-bag', 17)}<span class="nav-label truncate">Pesanan</span><span id="badge-orders" class="nav-counter is-coral num">3</span></a>` : '',
+      can('products') ? `<a href="${PAGE_FILES.products}" data-nav="products" class="${navCls('products')}" title="Produk & Stok">${ico('tag', 17)}<span class="nav-label truncate">Produk &amp; Stok</span></a>` : '',
+      can('finance') ? `<a href="${PAGE_FILES.finance}" data-nav="finance" class="${navCls('finance')}" title="Keuangan">${ico('landmark', 17)}<span class="nav-label truncate">Keuangan</span><span class="nav-counter">Soon</span></a>` : ''
     ].filter(Boolean).join('');
 
+    const posLinks = can('pos')
+      ? `<a href="${PAGE_FILES.pos}" data-nav="pos" class="${navCls('pos')}" title="Kasir (POS)">${ico('credit-card', 17)}<span class="nav-label truncate">Kasir</span></a>`
+      : '';
+
     const warehouseLinks = [
-      can('inbound') ? `<a href="${PAGE_FILES.inbound}" data-nav="inbound" class="${navCls('inbound')}">${ico('package-check', 16)}<span class="truncate">Barang Masuk</span></a>` : '',
-      can('multiwh') ? `<a href="${PAGE_FILES.multiwh}" data-nav="multiwh" class="${navCls('multiwh')}">${ico('warehouse', 16)}<span class="truncate">Gudang &amp; Event</span><span id="badge-variance" class="nav-counter is-danger num">-5</span></a>` : '',
-      can('locations') ? `<a href="${PAGE_FILES.locations}" data-nav="locations" class="${navCls('locations')}">${ico('grid-3x3', 16)}<span class="truncate">Lokasi Rak</span></a>` : '',
-      can('fulfillment') ? `<a href="${PAGE_FILES.fulfillment}" data-nav="fulfillment" class="${navCls('fulfillment')}">${ico('truck', 16)}<span class="truncate">Kemas &amp; Kirim</span><span id="badge-fulfill" class="nav-counter num">4</span></a>` : '',
-      can('exchange') ? `<a href="${PAGE_FILES.exchange}" data-nav="exchange" class="${navCls('exchange')}">${ico('repeat', 16)}<span class="truncate">Retur &amp; Tukar</span><span id="badge-exchange" class="nav-counter num">2</span></a>` : '',
-      can('intelligence') ? `<a href="${PAGE_FILES.intelligence}" data-nav="intelligence" class="${navCls('intelligence')}">${ico('wallet', 16)}<span class="truncate">Analisis Stok</span></a>` : ''
+      can('inbound') ? `<a href="${PAGE_FILES.inbound}" data-nav="inbound" class="${navCls('inbound')}" title="Barang Masuk">${ico('package-check', 17)}<span class="nav-label truncate">Barang Masuk</span></a>` : '',
+      can('multiwh') ? `<a href="${PAGE_FILES.multiwh}" data-nav="multiwh" class="${navCls('multiwh')}" title="Gudang & Event">${ico('warehouse', 17)}<span class="nav-label truncate">Gudang &amp; Event</span><span id="badge-variance" class="nav-counter is-danger num">-5</span></a>` : '',
+      can('locations') ? `<a href="${PAGE_FILES.locations}" data-nav="locations" class="${navCls('locations')}" title="Lokasi Rak">${ico('grid-3x3', 17)}<span class="nav-label truncate">Lokasi Rak</span></a>` : '',
+      can('fulfillment') ? `<a href="${PAGE_FILES.fulfillment}" data-nav="fulfillment" class="${navCls('fulfillment')}" title="Kemas & Kirim">${ico('truck', 17)}<span class="nav-label truncate">Kemas &amp; Kirim</span><span id="badge-fulfill" class="nav-counter num">4</span></a>` : '',
+      can('exchange') ? `<a href="${PAGE_FILES.exchange}" data-nav="exchange" class="${navCls('exchange')}" title="Retur & Tukar">${ico('repeat', 17)}<span class="nav-label truncate">Retur &amp; Tukar</span><span id="badge-exchange" class="nav-counter num">2</span></a>` : '',
+      can('intelligence') ? `<a href="${PAGE_FILES.intelligence}" data-nav="intelligence" class="${navCls('intelligence')}" title="Analisis Stok">${ico('wallet', 17)}<span class="nav-label truncate">Analisis Stok</span></a>` : ''
     ].filter(Boolean).join('');
 
     root.innerHTML = `
@@ -109,27 +116,19 @@ window.MistyvoriShell = (function () {
       </svg>
 
       <div class="app-outer">
-        <div class="app-frame">
+        <div id="app-frame" class="app-frame${isCollapsed ? ' is-sidebar-collapsed' : ''}">
 
           <div id="mobile-sidebar-overlay" class="mobile-overlay" onclick="window.MistyvoriApp.toggleMobileSidebar(false)"></div>
 
           <aside id="app-sidebar" class="sidebar">
             <div>
               <div class="workspace-card">
-                <div class="workspace-brand">
-                  <div class="workspace-logo">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                      <path d="M4 18V6L12 13L20 6V18" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-                      <circle cx="12" cy="17.5" r="2" fill="#F45D2F" />
-                    </svg>
-                  </div>
-                  <div class="truncate">
-                    <div class="workspace-title truncate">Mistyvori</div>
-                    <div class="workspace-sub truncate">${role.label}</div>
-                  </div>
+                <div class="workspace-brand-logo">
+                  <img src="assets/img/mistyvori-logo.png" alt="Mistyvori" class="brand-logo-img" />
+                  <div class="workspace-sub nav-label truncate">${role.label}</div>
                 </div>
-                <button type="button" class="icon-btn-sm" onclick="window.MistyvoriApp.toggleMobileSidebar(false)" title="Tutup">
-                  ${ico('chevrons-left', 14)}
+                <button type="button" id="sidebar-collapse-btn" class="icon-btn-sm" onclick="window.MistyvoriApp.toggleSidebarCollapse()" title="${isCollapsed ? 'Perluas Menu' : 'Perkecil Menu'}" aria-label="${isCollapsed ? 'Perluas Menu' : 'Perkecil Menu'}">
+                  ${ico(isCollapsed ? 'chevrons-right' : 'chevrons-left', 14)}
                 </button>
               </div>
 
@@ -137,6 +136,13 @@ window.MistyvoriShell = (function () {
                 <div class="nav-section">
                   <div class="nav-section-label">Utama</div>
                   <nav class="nav-list">${mainLinks}</nav>
+                </div>
+              ` : ''}
+
+              ${posLinks ? `
+                <div class="nav-section">
+                  <div class="nav-section-label">Kasir</div>
+                  <nav class="nav-list">${posLinks}</nav>
                 </div>
               ` : ''}
 
@@ -150,28 +156,28 @@ window.MistyvoriShell = (function () {
               <div class="nav-section">
                 <div class="nav-section-label">Lainnya</div>
                 <nav class="nav-list">
-                  <button type="button" onclick="window.MistyvoriApp.openGuideModal()" class="nav-item">
-                    ${ico('file-text', 16)}
-                    <span class="truncate">Kamus Istilah</span>
+                  <button type="button" onclick="window.MistyvoriApp.openGuideModal()" class="nav-item" title="Kamus Istilah">
+                    ${ico('file-text', 17)}
+                    <span class="nav-label truncate">Kamus Istilah</span>
                   </button>
-                  <button type="button" onclick="window.MistyvoriApp.resetDemoData()" class="nav-item">
-                    ${ico('rotate-ccw', 16)}
-                    <span class="truncate">Reset Data</span>
+                  <button type="button" onclick="window.MistyvoriApp.resetDemoData()" class="nav-item" title="Reset Data">
+                    ${ico('rotate-ccw', 17)}
+                    <span class="nav-label truncate">Reset Data</span>
                   </button>
                 </nav>
               </div>
             </div>
 
             <div class="sidebar-footer">
-              <button type="button" class="profile-card" style="width:100%;text-align:left;cursor:pointer" onclick="window.MistyvoriApp.toggleRoleMenu(event)" title="Ganti Peran">
+              <button type="button" class="profile-card" style="width:100%;text-align:left;cursor:pointer" onclick="window.MistyvoriApp.toggleRoleMenu(event)" title="Ganti Peran (${role.label})">
                 <div class="workspace-brand">
                   <div class="avatar-sq" style="background:${role.color}">${role.code}</div>
-                  <div class="truncate">
+                  <div class="nav-label truncate">
                     <div style="font-size:12.5px;font-weight:700;color:#141414" class="truncate">${role.label}</div>
                     <div style="font-size:10.5px;color:#71717A" class="truncate">Ganti peran</div>
                   </div>
                 </div>
-                <span class="profile-btn" style="background:#F6F6F7;color:#52525B">
+                <span class="profile-btn nav-label" style="background:#F6F6F7;color:#52525B">
                   ${ico('arrow-left-right', 13)}
                 </span>
               </button>

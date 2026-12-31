@@ -10,6 +10,108 @@ window.MistyvoriViewsMain = (function () {
   // =========================================================================
   function renderDashboard(state, ui, app) {
     const { fmt, fmtRp, esc, ico } = h(app);
+    const sub = ui.subTab || 'overview';
+
+    const subMenu = `
+      <div class="submenu-bar" role="tablist">
+        <button type="button" onclick="window.MistyvoriApp.switchSubTab('overview')" class="submenu-btn ${sub === 'overview' ? 'is-active' : ''}">
+          ${ico('bar-chart-3', 13)} Ringkasan
+        </button>
+        <button type="button" onclick="window.MistyvoriApp.switchSubTab('analytics')" class="submenu-btn ${sub === 'analytics' ? 'is-active' : ''}">
+          ${ico('trending-up', 13)} Analitik Jual
+        </button>
+      </div>
+    `;
+
+    // TAB 2: ANALITIK PENJUALAN (AOV, BATAL %, RETUR %, WARNA/SIZE, KOLEKSI)
+    if (sub === 'analytics') {
+      const a = state.salesAnalytics;
+      return `
+        ${subMenu}
+        <div class="bento-row grid-4">
+          <div class="card-hero-coral" style="min-height:132px">
+            <div class="flex-between"><span style="font-size:12.5px;font-weight:600">Rata-rata Order (AOV)</span><span class="hero-icon-badge" style="width:30px;height:30px">${ico('wallet', 15)}</span></div>
+            <div class="hero-kpi-val num" style="font-size:28px">${fmtRp(a.aov)}</div>
+          </div>
+          <div class="bento-card" style="display:flex;flex-direction:column;justify-content:space-between;min-height:132px">
+            <span class="kpi-label">Kanal Terlaris</span>
+            <div><div class="kpi-val" style="font-size:24px">${esc(a.topChannel)}</div><div class="kpi-sub-row"><span class="badge badge-coral">40% omzet</span></div></div>
+          </div>
+          <div class="bento-card" style="display:flex;flex-direction:column;justify-content:space-between;min-height:132px">
+            <span class="kpi-label">Tingkat Pembatalan</span>
+            <div><div class="kpi-val num" style="font-size:28px">${a.cancelRate}%</div><div class="kpi-sub-row"><span class="badge badge-amber">Pantau SLA</span></div></div>
+          </div>
+          <div class="bento-card" style="display:flex;flex-direction:column;justify-content:space-between;min-height:132px">
+            <span class="kpi-label">Tingkat Retur</span>
+            <div><div class="kpi-val num" style="font-size:28px">${a.returnRate}%</div><div class="kpi-sub-row"><span class="badge badge-green">Di bawah 3%</span></div></div>
+          </div>
+        </div>
+
+        <div class="bento-row grid-12">
+          <div class="span-6 bento-card">
+            <div class="card-head"><h2 class="card-title">Omzet per Kanal</h2></div>
+            <div style="display:flex;flex-direction:column;gap:12px">
+              ${a.revenueByChannel.map(c => `
+                <div>
+                  <div class="flex-between" style="font-size:12.5px;margin-bottom:5px">
+                    <span class="text-semi">${esc(c.name)}</span>
+                    <span class="num"><strong>${fmtRp(c.revenue)}</strong> <span class="text-muted">(${c.pct}%)</span></span>
+                  </div>
+                  <div class="progress-track progress-track-sm hatch-track-neutral">
+                    <div class="${c.name === 'Shopee' ? 'progress-fill-coral' : 'progress-fill-dark'}" style="width:${c.pct * 2.2}%"></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="span-6 bento-card">
+            <div class="card-head"><h2 class="card-title">Warna &amp; Ukuran Terlaris</h2></div>
+            <div class="bento-row grid-2" style="gap:14px;margin-bottom:0">
+              <div style="display:flex;flex-direction:column;gap:9px">
+                <div class="kpi-label" style="font-weight:700">Warna</div>
+                ${a.popularColors.map(col => `
+                  <div class="bento-well flex-between" style="padding:8px 12px">
+                    <span class="flex-row"><span style="width:12px;height:12px;border-radius:9999px;background:${col.hex};border:1px solid rgba(0,0,0,0.16);display:inline-block"></span>${esc(col.label)}</span>
+                    <strong class="num">${col.pct}%</strong>
+                  </div>
+                `).join('')}
+              </div>
+              <div style="display:flex;flex-direction:column;gap:9px">
+                <div class="kpi-label" style="font-weight:700">Ukuran</div>
+                ${a.popularSizes.map(sz => `
+                  <div class="bento-well" style="padding:8px 12px">
+                    <div class="flex-between" style="margin-bottom:5px"><span class="text-bold">${esc(sz.label)}</span><strong class="num">${sz.pct}%</strong></div>
+                    <div class="progress-track progress-track-sm hatch-track-neutral">
+                      <div class="${sz.label === 'SM' ? 'progress-fill-coral' : 'progress-fill-dark'}" style="width:${sz.pct * 1.9}%"></div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bento-card">
+          <div class="card-head"><h2 class="card-title">Performa Koleksi</h2></div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>Koleksi</th><th class="text-right">Terjual</th><th class="text-right">Omzet</th><th class="text-right">Sisa Stok</th></tr></thead>
+              <tbody>
+                ${a.collectionPerf.map(col => `
+                  <tr>
+                    <td class="text-bold">${esc(col.name)}</td>
+                    <td class="text-right num">${fmt(col.sold)} pcs</td>
+                    <td class="text-right text-bold num">${fmtRp(col.revenue)}</td>
+                    <td class="text-right num">${fmt(col.stockLeft)} pcs</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
 
     const activeOrders = state.orders.filter(o => o.status !== 'Dibatalkan');
     const totalSalesRp = activeOrders.reduce((s, o) => s + o.total, 0);
@@ -36,7 +138,8 @@ window.MistyvoriViewsMain = (function () {
     }).sort((a, b) => b.issueRate - a.issueRate);
 
     return `
-<!-- Row 1: 1 Coral Hero Card + 3 Executive KPIs -->
+      ${subMenu}
+      <!-- Row 1: 1 Coral Hero Card + 3 Executive KPIs -->
       <div class="bento-row grid-4">
         <div class="card-hero-coral" style="min-height:146px">
           <div class="flex-between">
