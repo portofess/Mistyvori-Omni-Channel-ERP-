@@ -253,7 +253,7 @@ window.MistyvoriViewsMain = (function () {
           <div class="bento-row grid-2" style="gap:10px;margin-bottom:0">
             ${[
               { m: 'orders', s: 'process', title: 'Pesanan', badge: `${state.orders.filter(o => o.status === 'Pesanan Baru').length} Baru` },
-              { m: 'inbound', s: 'create_po', title: 'Inbone', badge: `${state.inboundOrders.length} PO` },
+              { m: 'inbound', s: 'create_po', title: 'Inbound', badge: `${state.inboundOrders.length} PO` },
               { m: 'multiwh', s: 'event', title: 'Gudang & Event', badge: evVariance > 0 ? `-${evVariance} pcs` : 'Aman' },
               { m: 'locations', s: 'putaway', title: 'Lokasi Rak', badge: `${state.bins.length} Bin` },
               { m: 'fulfillment', s: 'picking', title: 'Kemas & Kirim', badge: `${state.fulfillmentTasks.filter(f => f.stage !== 'shipped').length} Antre` },

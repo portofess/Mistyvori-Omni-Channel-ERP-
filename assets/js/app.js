@@ -249,7 +249,7 @@ window.MistyvoriApp = (function () {
     },
     inbound: {
       defaultSub: 'create_po',
-      title: 'Inbone',
+      title: 'Inbound',
       subtitle: ''
     },
     multiwh: {

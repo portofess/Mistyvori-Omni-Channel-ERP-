@@ -249,14 +249,14 @@ window.MistyvoriViewsDEF = (function () {
   }
 
   // =========================================================================
-  // MENU E: RETUR & PENUKARAN PRODUK (TERHUBUNG OTOMATIS DENGAN DEFECT MAYOR INBONE)
+  // MENU E: RETUR & PENUKARAN PRODUK (TERHUBUNG OTOMATIS DENGAN DEFECT MAYOR INBOUND)
   // =========================================================================
   function renderExchange(state, ui, app) {
     const { fmt, fmtRp, esc, ico } = h(app);
     const sub = ui.subTab || 'submit';
     const returDateSort = ui.returDateSort || 'desc';
 
-    // Kumpulkan barang retur otomatis dari Defect MAYOR di Inbone QC
+    // Kumpulkan barang retur otomatis dari Defect MAYOR di Inbound QC
     const returRows = [];
     (state.inboundOrders || []).forEach(o => {
       if (o.status === 'Menunggu Barang Datang' || !Array.isArray(o.defects)) return;
@@ -310,7 +310,7 @@ window.MistyvoriViewsDEF = (function () {
         <button type="button" onclick="window.MistyvoriApp.switchSubTab('list_retur')" class="bento-card" style="text-align:left;cursor:pointer;border:${sub === 'list_retur' ? '2px solid #F45D2F' : '1px solid #FBCACA'};background:#FEF7F7">
           <div class="flex-between"><span class="kpi-label">Total Menu Retur</span><span class="badge badge-red">Lihat Daftar →</span></div>
           <div class="kpi-val text-red num" style="font-size:26px;margin-top:6px">${fmt(returRows.length)} <span class="kpi-val-unit">data (${fmt(totalReturPcs)} pcs)</span></div>
-          <div class="text-muted" style="font-size:11.5px;margin-top:4px">Otomatis masuk dari Defect Mayor QC Inbone</div>
+          <div class="text-muted" style="font-size:11.5px;margin-top:4px">Otomatis masuk dari Defect Mayor QC Inbound</div>
         </button>
         <button type="button" onclick="window.MistyvoriApp.switchSubTab('list_tukar')" class="bento-card" style="text-align:left;cursor:pointer;border:${sub === 'list_tukar' ? '2px solid #F45D2F' : '1px solid #FAD3C6'};background:#FFF8F6">
           <div class="flex-between"><span class="kpi-label">Total Menu Tukar</span><span class="badge badge-coral">Lihat Daftar →</span></div>
@@ -346,7 +346,7 @@ window.MistyvoriViewsDEF = (function () {
       const heading = sub === 'list_all'
         ? 'Daftar Gabungan Retur &amp; Tukar'
         : sub === 'list_retur'
-          ? 'Daftar Barang Retur (Defect Mayor dari QC Inbone)'
+          ? 'Daftar Barang Retur (Defect Mayor dari QC Inbound)'
           : 'Daftar Pengajuan Tukar Produk (Ukuran, Warna &amp; Model)';
 
       return `

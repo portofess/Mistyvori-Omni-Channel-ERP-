@@ -7,7 +7,7 @@ window.MistyvoriViewsABC = (function () {
   function h(app) { return app.helpers; }
 
   // =========================================================================
-  // MENU A: INBONE (PO, TERIMA & QC, BARCODE, VENDOR, RIWAYAT, DETAIL LOLOS/CACAT)
+  // MENU A: INBOUND (PO, TERIMA & QC, BARCODE, VENDOR, RIWAYAT, DETAIL LOLOS/CACAT)
   // =========================================================================
   function renderInbound(state, ui, app) {
     const { fmt, esc, ico } = h(app);
@@ -588,7 +588,7 @@ window.MistyvoriViewsABC = (function () {
     const variance = expectedReturn - ev.actualReturnQty;
     const pendingTrf = state.transfers.filter(t => t.status.includes('Transit')).length;
 
-    // Kumpulkan barang Finish Good (Lolos QC) & Barang Minor (dari Defect Inbone)
+    // Kumpulkan barang Finish Good (Lolos QC) & Barang Minor (dari Defect Inbound)
     const finishGoodRows = state.inboundOrders
       .filter(o => o.status !== 'Menunggu Barang Datang' && o.qcPassedQty > 0)
       .map(o => ({
@@ -630,7 +630,7 @@ window.MistyvoriViewsABC = (function () {
         <button type="button" onclick="window.MistyvoriApp.switchSubTab('wh_finish_items')" class="bento-card" style="text-align:left;cursor:pointer;border:${sub === 'wh_finish_items' ? '2px solid #F45D2F' : '1px solid #C6F0D8'};background:#F6FEF9">
           <div class="flex-between"><span class="kpi-label">Total Barang Finish Good</span><span class="badge badge-green">Lihat Daftar →</span></div>
           <div class="kpi-val text-green num" style="font-size:26px;margin-top:6px">${fmt(totalFinishGood)} <span class="kpi-val-unit">pcs</span></div>
-          <div class="text-muted" style="font-size:11.5px;margin-top:4px">Barang Lolos QC Inbone Siap Jual</div>
+          <div class="text-muted" style="font-size:11.5px;margin-top:4px">Barang Lolos QC Inbound Siap Jual</div>
         </button>
       </div>
     `;
@@ -663,7 +663,7 @@ window.MistyvoriViewsABC = (function () {
         ? 'Daftar Semua Barang Gudang Masuk (Finish Good + Minor)'
         : sub === 'wh_minor_items'
           ? 'Daftar Barang Defect Minor di Gudang Masuk'
-          : 'Daftar Barang Finish Good (Lolos QC Inbone)';
+          : 'Daftar Barang Finish Good (Lolos QC Inbound)';
 
       return `
         ${topSummaryCards}
