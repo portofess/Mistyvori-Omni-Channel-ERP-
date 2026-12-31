@@ -109,11 +109,26 @@ window.MistyvoriApp = (function () {
   const helpers = { ico, fmt, fmtRp, esc };
 
   function loadState() {
+    const defaults = window.MistyvoriData.getInitialState();
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch (e) { /* ignore */ }
-    return window.MistyvoriData.getInitialState();
+      const savedRaw = localStorage.getItem(STORAGE_KEY);
+      if (savedRaw) {
+        const saved = JSON.parse(savedRaw);
+        if (saved && typeof saved === 'object') {
+          const merged = { ...defaults, ...saved };
+          merged.meta = { ...defaults.meta, ...(saved.meta || {}) };
+          // Ensure newly added arrays/objects always exist when upgrading from older localStorage
+          Object.keys(defaults).forEach(k => {
+            if (Array.isArray(defaults[k]) && !Array.isArray(merged[k])) merged[k] = defaults[k];
+            else if (defaults[k] && typeof defaults[k] === 'object' && !Array.isArray(defaults[k]) && (!merged[k] || typeof merged[k] !== 'object')) {
+              merged[k] = defaults[k];
+            }
+          });
+          return merged;
+        }
+      }
+    } catch (e) { /* ignore corrupt storage */ }
+    return defaults;
   }
 
   function saveState() {
