@@ -124,6 +124,12 @@ window.MistyvoriApp = (function () {
               merged[k] = defaults[k];
             }
           });
+          // Backfill newly added default image URLs onto older saved skuList items
+          if (Array.isArray(merged.skuList) && Array.isArray(defaults.skuList)) {
+            const imgMap = {};
+            defaults.skuList.forEach(d => { if (d.image) imgMap[d.sku] = d.image; });
+            merged.skuList = merged.skuList.map(item => (item.image && item.image.endsWith('.jpg') || (item.image && item.image.startsWith('data:'))) ? item : { ...item, image: imgMap[item.sku] || 'assets/img/products/aziza-tunik-cream.jpg' });
+          }
           return merged;
         }
       }
@@ -189,7 +195,7 @@ window.MistyvoriApp = (function () {
     },
     pos: {
       defaultSub: 'pos',
-      title: 'Kasir',
+      title: 'Kasir (POS)',
       subtitle: ''
     },
     inbound: {
@@ -1037,8 +1043,50 @@ window.MistyvoriApp = (function () {
     if (!prod) return;
     const existing = ui.posCart.find(c => c.sku === sku);
     if (existing) existing.qty += 1;
-    else ui.posCart.push({ sku: prod.sku, name: `${prod.name} (${prod.color} · ${prod.size})`, price: prod.priceStore, qty: 1 });
+    else ui.posCart.push({ sku: prod.sku, name: `${prod.name} (${prod.color} · ${prod.size})`, price: prod.priceStore, image: prod.image || 'assets/img/products/aziza-tunik-cream.jpg', qty: 1 });
     renderWorkspace();
+  }
+
+  function submitPosProduct(e) {
+    e.preventDefault();
+    const form = e.target;
+    const fd = new FormData(form);
+    const name = String(fd.get('name')).trim();
+    const color = String(fd.get('color')).trim();
+    const size = String(fd.get('size')).trim().toUpperCase();
+    const category = fd.get('category') || "Women's Wear";
+    const price = Number(fd.get('price')) || 299000;
+    const stock = Math.max(0, Number(fd.get('stock')) || 0);
+    const presetImg = fd.get('presetImage') || 'assets/img/products/aziza-tunik-cream.jpg';
+    const fileInput = form.querySelector('input[name="photoFile"]');
+    const file = fileInput && fileInput.files && fileInput.files[0];
+
+    const finalize = (imageSrc) => {
+      const pfx = name.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || 'PRD';
+      const cfx = color.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase() || 'CLR';
+      let sku = `${pfx}-${cfx}-${size}`;
+      if (state.skuList.some(x => x.sku === sku)) sku = `${sku}-${Math.floor(10 + Math.random() * 89)}`;
+
+      state.skuList.unshift({
+        sku, name, category, collection: 'Raya Collections', color, size, stock,
+        hpp: Math.round(price * 0.42),
+        priceShopee: price, priceTiktok: Math.max(0, price - 5000), priceWeb: Math.max(0, price - 15000), priceStore: price,
+        bin: 'A-02-03', image: imageSrc,
+        history: [`+${stock} Ditambahkan dari Kasir (POS)`]
+      });
+      ui.openPanels[`${ui.activeMenu}:${ui.subTab}:0`] = false;
+      saveState(); renderWorkspace();
+      showToast(`Produk "${name}" (${sku}) berhasil ditambahkan ke katalog!`);
+    };
+
+    if (file && typeof FileReader !== 'undefined') {
+      const reader = new FileReader();
+      reader.onload = () => finalize(reader.result);
+      reader.onerror = () => finalize(presetImg);
+      reader.readAsDataURL(file);
+    } else {
+      finalize(presetImg);
+    }
   }
 
   function changePosQty(sku, delta) {
@@ -1238,7 +1286,7 @@ window.MistyvoriApp = (function () {
     submitStockActionPlan,
     setSkuFilter, submitSkuMatrix, openSkuHistory, openSkuPriceModal, submitSkuPrice,
     simSharedSale, submitSafetyStock, retrySyncLog, syncSingleChannel,
-    setPosLocation, setPosPayment, addToPosCart, changePosQty, clearPosCart, checkoutPos,
+    setPosLocation, setPosPayment, addToPosCart, changePosQty, clearPosCart, checkoutPos, submitPosProduct,
     startNewOpname, updateOpnameQty, applyOpnameAdjustments,
     getState,
     openAlertsModal, openGuideModal, exportCurrentCSV, resetDemoData

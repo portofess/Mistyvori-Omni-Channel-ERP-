@@ -89,7 +89,7 @@ window.MistyvoriShell = (function () {
     ].filter(Boolean).join('');
 
     const posLinks = can('pos')
-      ? `<a href="${PAGE_FILES.pos}" data-nav="pos" class="${navCls('pos')}" title="Kasir (POS)">${ico('credit-card', 17)}<span class="nav-label truncate">Kasir</span></a>`
+      ? `<a href="${PAGE_FILES.pos}" data-nav="pos" class="${navCls('pos')}" title="Kasir (POS)">${ico('credit-card', 17)}<span class="nav-label truncate">Kasir (POS)</span></a>`
       : '';
 
     const warehouseLinks = [

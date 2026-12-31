@@ -134,7 +134,12 @@ window.MistyvoriViewsProdukKasir = (function () {
                 ${filtered.map(s => `
                   <tr>
                     <td class="mono text-bold">${esc(s.sku)}</td>
-                    <td><div class="text-semi">${esc(s.name)}</div><div class="text-muted">${esc(s.category)}</div></td>
+                    <td>
+                      <div class="flex-row" style="gap:10px">
+                        <img src="${esc(s.image || 'assets/img/products/aziza-tunik-cream.jpg')}" alt="${esc(s.name)}" class="sku-thumb" />
+                        <div><div class="text-semi">${esc(s.name)}</div><div class="text-muted">${esc(s.category)}</div></div>
+                      </div>
+                    </td>
                     <td>${esc(s.color)} · ${esc(s.size)}</td>
                     <td><span class="badge badge-neutral">${esc(s.collection)}</span></td>
                     <td class="text-right text-bold num ${s.stock < 65 ? 'text-amber' : 'text-green'}">${fmt(s.stock)}</td>
@@ -271,7 +276,7 @@ window.MistyvoriViewsProdukKasir = (function () {
   }
 
   // =========================================================================
-  // MENU BARU TERPISAH: KASIR / POS (kasir.html)
+  // MENU BARU TERPISAH: KASIR (POS) — VISUAL CATALOG + TAMBAH PRODUK & FOTO
   // =========================================================================
   function renderPos(state, ui, app) {
     const { fmt, fmtRp, esc, ico } = h(app);
@@ -280,12 +285,72 @@ window.MistyvoriViewsProdukKasir = (function () {
     const cart = ui.posCart || [];
     const q = ui.searchQuery.trim().toLowerCase();
 
-    const products = state.skuList.filter(s => !q || [s.sku, s.name, s.color, s.size].join(' ').toLowerCase().includes(q));
+    const products = state.skuList.filter(s => !q || [s.sku, s.name, s.color, s.size, s.category].join(' ').toLowerCase().includes(q));
     const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
 
     return `
+      <!-- Collapsible Add Product Panel right at top -->
+      <div class="input-panel">
+        <div class="input-panel-head">
+          <h2 class="card-title">Tambah Produk Katalog</h2>
+        </div>
+        <form onsubmit="window.MistyvoriApp.submitPosProduct(event)">
+          <div class="form-grid-4">
+            <div>
+              <label class="form-label">Nama Produk</label>
+              <input name="name" required placeholder="Contoh: Naya Tunik" class="form-control" />
+            </div>
+            <div>
+              <label class="form-label">Kategori</label>
+              <select name="category" class="form-control">
+                <option>Women's Wear</option>
+                <option>Muslim Essentials</option>
+                <option>Outerwear</option>
+                <option>Men's Wear</option>
+                <option>Kids Wear</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Warna &amp; Ukuran</label>
+              <div class="form-grid-2" style="gap:6px">
+                <input name="color" required value="Sage" class="form-control" placeholder="Warna" />
+                <input name="size" required value="SM" class="form-control" placeholder="Size" />
+              </div>
+            </div>
+            <div>
+              <label class="form-label">Harga &amp; Stok</label>
+              <div class="form-grid-2" style="gap:6px">
+                <input name="price" type="number" min="0" value="329000" required class="form-control num text-bold" placeholder="Harga" />
+                <input name="stock" type="number" min="0" value="50" required class="form-control num" placeholder="Stok" />
+              </div>
+            </div>
+          </div>
+          <div class="form-grid-2" style="margin-top:10px">
+            <div>
+              <label class="form-label">Pilih Foto Studio Bawaan</label>
+              <select name="presetImage" class="form-control">
+                <option value="assets/img/products/aziza-tunik-black.jpg">Tunik Hitam</option>
+                <option value="assets/img/products/aziza-tunik-cream.jpg">Tunik Cream</option>
+                <option value="assets/img/products/ruma-tunik-mocha.jpg">Tunik Mocha</option>
+                <option value="assets/img/products/lana-dress-sage.jpg">Dress Sage</option>
+                <option value="assets/img/products/voal-scarf-cream.jpg">Voal Scarf Cream</option>
+                <option value="assets/img/products/zea-koko-navy.jpg">Koko Navy</option>
+                <option value="assets/img/products/fara-koko-white.jpg">Koko Putih</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Atau Upload Foto Sendiri (Opsional)</label>
+              <input name="photoFile" type="file" accept="image/*" class="form-control" style="padding-top:7px" />
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-top:12px">
+            <button type="submit" class="btn btn-coral">${ico('plus', 14)} Simpan ke Katalog</button>
+          </div>
+        </form>
+      </div>
+
       <div class="bento-row grid-12">
-        <!-- Left 8 Cols: Location Switch + Product Grid -->
+        <!-- Left 8 Cols: Location Switch + Visual Product Catalog Grid -->
         <div class="span-8 bento-card">
           <div class="card-head">
             <div class="submenu-bar" style="margin-bottom:0">
@@ -299,16 +364,23 @@ window.MistyvoriViewsProdukKasir = (function () {
             <span class="badge badge-neutral num">${products.length} Produk</span>
           </div>
 
-          <div class="bento-row grid-3" style="gap:10px;margin-bottom:0">
+          <div class="pos-catalog-grid">
             ${products.map(p => `
-              <button type="button" onclick="window.MistyvoriApp.addToPosCart('${p.sku}')" class="wh-card" style="padding:13px">
-                <div class="flex-between" style="width:100%">
-                  <span class="mono text-muted" style="font-size:10.5px">${esc(p.sku)}</span>
-                  <span class="badge badge-neutral num" style="font-size:10px">${fmt(p.stock)}</span>
+              <button type="button" onclick="window.MistyvoriApp.addToPosCart('${esc(p.sku)}')" class="pos-product-card">
+                <div class="pos-img-wrap">
+                  <img src="${esc(p.image || 'assets/img/products/aziza-tunik-cream.jpg')}" alt="${esc(p.name)}" class="pos-img" loading="lazy" />
+                  <span class="pos-stock-pill num">${fmt(p.stock)} pcs</span>
                 </div>
-                <div class="text-bold" style="margin-top:8px;font-size:13.5px">${esc(p.name)}</div>
-                <div class="text-muted" style="font-size:11.5px">${esc(p.color)} · ${esc(p.size)}</div>
-                <div class="text-bold text-coral num" style="margin-top:10px;font-size:14px">${fmtRp(p.priceStore)}</div>
+                <div style="padding:0 2px;display:flex;flex-direction:column;flex:1;justify-content:space-between;width:100%">
+                  <div>
+                    <div class="text-bold truncate" style="font-size:13.5px;color:#141414">${esc(p.name)}</div>
+                    <div class="text-muted truncate" style="font-size:11px;margin-top:2px">${esc(p.color)} · ${esc(p.size)} · <span class="mono">${esc(p.sku)}</span></div>
+                  </div>
+                  <div class="flex-between" style="margin-top:10px">
+                    <span class="text-bold num" style="font-size:14.5px;color:#141414">${fmtRp(p.priceStore)}</span>
+                    <span class="pos-add-circle" aria-hidden="true">${ico('plus', 14)}</span>
+                  </div>
+                </div>
               </button>
             `).join('')}
           </div>
@@ -327,15 +399,18 @@ window.MistyvoriViewsProdukKasir = (function () {
             ` : `
               <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
                 ${cart.map(item => `
-                  <div class="bento-well flex-between" style="padding:10px 12px">
-                    <div style="min-width:0">
-                      <div class="text-semi truncate">${esc(item.name)}</div>
-                      <div class="text-muted num" style="font-size:11px">${fmtRp(item.price)}</div>
+                  <div class="bento-well flex-between" style="padding:8px 10px">
+                    <div class="flex-row" style="min-width:0;gap:9px">
+                      <img src="${esc(item.image || 'assets/img/products/aziza-tunik-cream.jpg')}" alt="" class="pos-cart-thumb" />
+                      <div style="min-width:0">
+                        <div class="text-semi truncate">${esc(item.name)}</div>
+                        <div class="text-muted num" style="font-size:11px">${fmtRp(item.price)}</div>
+                      </div>
                     </div>
-                    <div class="flex-row" style="gap:6px">
-                      <button type="button" class="icon-btn-sm" onclick="window.MistyvoriApp.changePosQty('${item.sku}', -1)">${ico('minus', 12)}</button>
+                    <div class="flex-row" style="gap:5px">
+                      <button type="button" class="icon-btn-sm" onclick="window.MistyvoriApp.changePosQty('${esc(item.sku)}', -1)">${ico('minus', 12)}</button>
                       <span class="text-bold num" style="min-width:18px;text-align:center">${item.qty}</span>
-                      <button type="button" class="icon-btn-sm" onclick="window.MistyvoriApp.changePosQty('${item.sku}', 1)">${ico('plus', 12)}</button>
+                      <button type="button" class="icon-btn-sm" onclick="window.MistyvoriApp.changePosQty('${esc(item.sku)}', 1)">${ico('plus', 12)}</button>
                     </div>
                   </div>
                 `).join('')}
@@ -361,7 +436,7 @@ window.MistyvoriViewsProdukKasir = (function () {
       </div>
 
       <div class="bento-card">
-        <div class="card-head"><h2 class="card-title">Transaksi Kasir Hari Ini</h2></div>
+        <div class="card-head"><h2 class="card-title">Transaksi Kasir (POS) Hari Ini</h2></div>
         <div class="table-scroll">
           <table class="data-table">
             <thead><tr><th>No. Struk</th><th>Lokasi</th><th>Item</th><th>Pembayaran</th><th>Waktu</th><th class="text-right">Total</th></tr></thead>
