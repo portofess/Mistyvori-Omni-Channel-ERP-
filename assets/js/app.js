@@ -21,6 +21,10 @@ window.MistyvoriApp = (function () {
     inboundTableSearch: '',
     inboundStatusFilter: 'ALL',
     inboundVendorFilter: 'ALL',
+    inboundDateSort: 'desc',
+    inboundDefectFilter: 'ALL',
+    whDateSort: 'desc',
+    returDateSort: 'desc',
     selectedBinId: 'A-01-02',
     skuCategoryFilter: 'ALL',
     skuCollectionFilter: 'ALL',
@@ -134,7 +138,24 @@ window.MistyvoriApp = (function () {
             defaults.skuList.forEach(d => { if (d.image) imgMap[d.sku] = d.image; });
             merged.skuList = merged.skuList.map(item => (item.image && item.image.endsWith('.jpg') || (item.image && item.image.startsWith('data:'))) ? item : { ...item, image: imgMap[item.sku] || 'assets/img/products/aziza-tunik-cream.jpg' });
           }
-          // Normalize legacy PO-MV-2026-XXX IDs to PO2026XXX format
+          // Normalize legacy PO-MV-2026-XXX IDs + backfill Vendor / Defect severity / History
+          if (Array.isArray(merged.vendors)) {
+            const addrMap = {
+              'VND-01': { address: 'Jl. Cisirung No. 48, Dayeuhkolot, Kab. Bandung', phone: '0812-2211-4401' },
+              'VND-02': { address: 'Jl. Leuwigajah No. 112, Cimahi Selatan', phone: '0813-9400-8821' },
+              'VND-03': { address: 'Jl. Soekarno Hatta No. 305, Bandung Kidul', phone: '0811-2244-7790' },
+              'VND-04': { address: 'Jl. Raya Laswi No. 19, Majalaya, Kab. Bandung', phone: '0857-2009-3318' },
+              'VND-05': { address: 'Jl. Ahmad Yani No. 74, Garut Kota', phone: '0821-1880-5502' }
+            };
+            merged.vendors = merged.vendors.map(v => ({
+              ...v,
+              address: v.address || (addrMap[v.id] && addrMap[v.id].address) || 'Bandung, Jawa Barat',
+              phone: v.phone || (addrMap[v.id] && addrMap[v.id].phone) || '0812-0000-0000',
+              blacklisted: !!v.blacklisted,
+              blacklistReason: v.blacklistReason || ''
+            }));
+          }
+          if (!Array.isArray(merged.inboundHistory)) merged.inboundHistory = [];
           if (Array.isArray(merged.inboundOrders)) {
             const legacyMap = {
               'PO-MV-2026-038': 'PO2026001',
@@ -143,12 +164,19 @@ window.MistyvoriApp = (function () {
               'PO-MV-2026-041': 'PO2026004',
               'PO-MV-2026-043': 'PO2026005'
             };
-            merged.inboundOrders = merged.inboundOrders.map((po, idx) => {
+            const isoMap = { 'PO2026001': '2026-12-26', 'PO2026002': '2026-12-27', 'PO2026003': '2026-12-28', 'PO2026004': '2026-12-30', 'PO2026005': '2026-12-30' };
+            merged.inboundOrders = merged.inboundOrders.map(po => {
               const id = legacyMap[po.id] || String(po.id).replace(/^PO-MV-(\d{4})-0*(\d+)$/, (_, y, n) => `PO${y}${String(n).padStart(3, '0')}`);
+              const defects = Array.isArray(po.defects) ? po.defects.map(d => ({
+                ...d,
+                severity: d.severity || ((/jahitan|ukuran|belang|gosong/i.test(d.category || '')) ? 'Mayor' : 'Minor'),
+                disposition: d.severity === 'Mayor' ? 'Retur & Tukar (Konveksi)' : (d.severity === 'Minor' ? 'Gudang Masuk (Minor)' : d.disposition)
+              })) : [];
+              const isoDate = po.isoDate || isoMap[id] || '2026-12-31';
               if (po.status === 'Menunggu Barang Datang' && po.receivedQty === 0) {
-                return { ...po, id, receivedQty: po.poQty, qcPassedQty: po.poQty, sellableQty: po.poQty, qcRejectedQty: 0, shortageQty: 0 };
+                return { ...po, id, isoDate, defects, receivedQty: po.poQty, qcPassedQty: po.poQty, sellableQty: po.poQty, qcRejectedQty: 0, shortageQty: 0 };
               }
-              return { ...po, id };
+              return { ...po, id, isoDate, defects };
             });
           }
           return merged;
@@ -221,7 +249,7 @@ window.MistyvoriApp = (function () {
     },
     inbound: {
       defaultSub: 'create_po',
-      title: 'Barang Masuk',
+      title: 'Inbone',
       subtitle: ''
     },
     multiwh: {
@@ -571,12 +599,26 @@ window.MistyvoriApp = (function () {
     return `${String(d.getDate()).padStart(2, '0')} ${months[d.getMonth()]} ${d.getFullYear()}`;
   }
 
+  function formatTodayIso() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function formatNowStamp() {
+    const d = new Date();
+    return `${formatTodayId()} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} WIB`;
+  }
+
   function nextPoNumber() {
-    const maxNum = state.inboundOrders.reduce((max, o) => {
+    const maxOrder = state.inboundOrders.reduce((max, o) => {
       const m = String(o.id).match(/(\d{3})$/);
       return m ? Math.max(max, Number(m[1])) : max;
     }, state.inboundOrders.length);
-    return `PO2026${String(maxNum + 1).padStart(3, '0')}`;
+    const maxHist = (state.inboundHistory || []).reduce((max, h) => {
+      const m = String(h.poId).match(/(\d{3})$/);
+      return m ? Math.max(max, Number(m[1])) : max;
+    }, 0);
+    return `PO2026${String(Math.max(maxOrder, maxHist) + 1).padStart(3, '0')}`;
   }
 
   function selectInboundPo(poId) {
@@ -593,6 +635,10 @@ window.MistyvoriApp = (function () {
     if (kind === 'search') ui.inboundTableSearch = value;
     else if (kind === 'status') ui.inboundStatusFilter = value;
     else if (kind === 'vendor') ui.inboundVendorFilter = value;
+    else if (kind === 'dateSort') ui.inboundDateSort = value;
+    else if (kind === 'defectFilter') ui.inboundDefectFilter = value;
+    else if (kind === 'whDateSort') ui.whDateSort = value;
+    else if (kind === 'returDateSort') ui.returDateSort = value;
     renderWorkspace();
   }
 
@@ -603,52 +649,12 @@ window.MistyvoriApp = (function () {
     return 'Selesai Cek Kualitas';
   }
 
-  function confirmInboundReceipt(poId) {
-    const o = state.inboundOrders.find(x => x.id === poId);
-    if (!o) return;
-    if (o.status !== 'Menunggu Barang Datang') {
-      showToast(`${o.id} sudah disimpan sebelumnya.`, 'info');
-      return;
-    }
-    const rec = o.receivedQty > 0 || o.qcRejectedQty > 0 ? o.receivedQty : o.poQty;
-    const rej = o.qcRejectedQty || 0;
-    const pass = Math.max(0, rec - rej);
-    const short = Math.max(0, o.poQty - rec);
-
-    o.receivedQty = rec;
-    o.qcRejectedQty = rej;
-    o.qcPassedQty = pass;
-    o.sellableQty = pass;
-    o.shortageQty = short;
-    o.receivedDate = formatTodayId();
-    if (!o.inspector || o.inspector === '-') o.inspector = 'Dina Rahmawati';
-    o.status = computeInboundStatus(o.poQty, rec, rej);
-
-    const vendor = state.vendors.find(v => v.id === o.vendorId);
-    if (vendor) {
-      vendor.totalPO += o.poQty;
-      vendor.totalReceived += rec;
-      vendor.totalPassed += pass;
-      vendor.totalRejected += rej;
-      vendor.totalShortage += short;
-    }
-    const mainWh = state.warehouses.find(w => w.id === 'WH-MAIN');
-    const rejWh = state.warehouses.find(w => w.id === 'WH-REJ');
-    if (mainWh) mainWh.totalPcs += pass;
-    if (rejWh) rejWh.totalPcs += rej;
-
-    const skuItem = state.skuList.find(s => s.sku === o.sku);
-    if (skuItem) skuItem.stock += pass;
-
-    ui.selectedInboundPoId = o.id;
-    saveState(); updateNavigationUI(); renderWorkspace();
-    showToast(`Penerimaan ${o.id} disimpan (${o.receivedDate}): ${fmt(pass)} pcs siap jual masuk stok!`);
-  }
-
+  // Buka popup Quality Control (QC) baik untuk tombol "QC" (awal) maupun tombol "Edit" (sesudahnya)
   function openEditInboundModal(poId) {
     const o = state.inboundOrders.find(x => x.id === poId);
     if (!o) return;
     const defCat = (o.defects && o.defects[0] && o.defects[0].category) || 'Jahitan Lepas / Tidak Rapi';
+    const defSev = (o.defects && o.defects[0] && o.defects[0].severity) || 'Minor';
     const defNote = (o.defects && o.defects[0] && o.defects[0].note) || '';
     const defPhoto = (o.defects && o.defects[0] && o.defects[0].photoTag) || `FOTO_CACAT_${o.id}.jpg`;
     const pass = Math.max(0, o.receivedQty - o.qcRejectedQty);
@@ -659,7 +665,7 @@ window.MistyvoriApp = (function () {
       <div class="modal-head">
         <div>
           <span class="badge badge-coral num">${esc(o.id)}</span> <span class="mono text-muted">${esc(o.batchCode)}</span>
-          <h3 class="card-title" style="margin-top:4px">Edit Penerimaan &amp; Cek Kualitas (QC)</h3>
+          <h3 class="card-title" style="margin-top:4px">Quality Control (QC)</h3>
         </div>
         <button type="button" class="icon-btn-sm" onclick="window.MistyvoriApp.closeModal()">${ico('x', 15)}</button>
       </div>
@@ -711,11 +717,18 @@ window.MistyvoriApp = (function () {
           </div>
         </div>
 
-        <div class="form-grid-2" style="gap:10px">
+        <div class="form-grid-3" style="gap:10px">
           <div>
             <label class="form-label">Jenis Cacat</label>
             <select name="defectCategory" class="form-control">
               ${['Jahitan Lepas / Tidak Rapi', 'Noda Minyak / Kain', 'Ukuran Tidak Sesuai Standar', 'Kancing / Aksesori Hilang', 'Warna Belang Antar Kain'].map(opt => `<option ${opt === defCat ? 'selected' : ''}>${opt}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Kategori Defect</label>
+            <select name="defectSeverity" class="form-control">
+              <option value="Minor" ${defSev === 'Minor' ? 'selected' : ''}>Minor (Masuk Gudang Masuk)</option>
+              <option value="Mayor" ${defSev === 'Mayor' ? 'selected' : ''}>Mayor (Masuk Retur &amp; Tukar)</option>
             </select>
           </div>
           <div>
@@ -730,7 +743,7 @@ window.MistyvoriApp = (function () {
 
         <div class="modal-foot">
           <button type="button" class="btn btn-outline" onclick="window.MistyvoriApp.closeModal()">Batal</button>
-          <button type="submit" class="btn btn-coral">${ico('check-circle-2', 14)} ${o.status === 'Menunggu Barang Datang' ? 'Simpan Perubahan' : 'Simpan &amp; Perbarui Stok'}</button>
+          <button type="submit" class="btn btn-coral">${ico('check-circle-2', 14)} Simpan &amp; Perbarui Stok</button>
         </div>
       </form>
     `);
@@ -748,13 +761,32 @@ window.MistyvoriApp = (function () {
       return;
     }
 
+    const wasPending = o.status === 'Menunggu Barang Datang';
+    // HANYA aksi Edit (setelah QC pertama tersimpan) yang masuk ke Riwayat; simpan QC awal TIDAK masuk Riwayat
+    if (!wasPending) {
+      state.inboundHistory = state.inboundHistory || [];
+      state.inboundHistory.unshift({
+        histId: 'HIS-' + Date.now(),
+        action: 'Edit',
+        timestamp: formatNowStamp(),
+        isoDate: formatTodayIso(),
+        poId: o.id,
+        batchCode: o.batchCode,
+        summary: `Sebelum edit: Datang ${fmt(o.receivedQty)}, Lolos ${fmt(o.qcPassedQty)}, Cacat ${fmt(o.qcRejectedQty)} → Diubah ke Datang ${fmt(receivedQty)}, Cacat ${fmt(rejectedQty)}`,
+        snapshot: JSON.parse(JSON.stringify(o))
+      });
+    }
+
     const vendor = state.vendors.find(v => v.id === fd.get('vendorId')) || state.vendors[0];
     const cat = state.catalog.find(c => c.sku === fd.get('catalogSku')) || state.catalog[0];
-    const oldPass = o.status === 'Menunggu Barang Datang' ? 0 : o.qcPassedQty;
-    const oldRej = o.status === 'Menunggu Barang Datang' ? 0 : o.qcRejectedQty;
+    const oldPass = wasPending ? 0 : o.qcPassedQty;
+    const oldRej = wasPending ? 0 : o.qcRejectedQty;
+    const oldShort = wasPending ? 0 : o.shortageQty;
+    const oldRec = wasPending ? 0 : o.receivedQty;
 
     const pass = Math.max(0, receivedQty - rejectedQty);
     const short = Math.max(0, o.poQty - receivedQty);
+    const sev = fd.get('defectSeverity') === 'Mayor' ? 'Mayor' : 'Minor';
 
     o.vendorId = vendor.id;
     o.vendorName = vendor.name;
@@ -768,30 +800,161 @@ window.MistyvoriApp = (function () {
     o.qcPassedQty = pass;
     o.sellableQty = pass;
     o.shortageQty = short;
+    if (wasPending || o.receivedDate === '-') {
+      o.receivedDate = formatTodayId();
+      o.isoDate = formatTodayIso();
+    }
+    o.status = computeInboundStatus(o.poQty, receivedQty, rejectedQty);
     o.defects = rejectedQty > 0
-      ? [{ category: fd.get('defectCategory'), qty: rejectedQty, disposition: 'Area Barang Cacat / Retur Vendor', note: fd.get('defectNote') || 'Dicatat saat QC', photoTag: fd.get('photoTag') || `FOTO_CACAT_${o.id}.jpg` }]
+      ? [{
+        category: fd.get('defectCategory'),
+        severity: sev,
+        qty: rejectedQty,
+        disposition: sev === 'Mayor' ? 'Retur & Tukar (Konveksi)' : 'Gudang Masuk (Minor)',
+        note: fd.get('defectNote') || 'Dicatat saat QC',
+        photoTag: fd.get('photoTag') || `FOTO_CACAT_${o.id}.jpg`
+      }]
       : [];
     o.shortageNote = short > 0 ? `Kekurangan ${short} pcs otomatis dicatat untuk klaim/susulan vendor.` : 'Pengiriman lengkap sesuai pesanan.';
 
-    if (o.status !== 'Menunggu Barang Datang') {
-      o.status = computeInboundStatus(o.poQty, receivedQty, rejectedQty);
-      const mainWh = state.warehouses.find(w => w.id === 'WH-MAIN');
-      const rejWh = state.warehouses.find(w => w.id === 'WH-REJ');
-      if (mainWh) mainWh.totalPcs += (pass - oldPass);
-      if (rejWh) rejWh.totalPcs += (rejectedQty - oldRej);
-      const skuItem = state.skuList.find(s => s.sku === o.sku);
-      if (skuItem) skuItem.stock += (pass - oldPass);
+    const mainWh = state.warehouses.find(w => w.id === 'WH-MAIN');
+    const rejWh = state.warehouses.find(w => w.id === 'WH-REJ');
+    if (mainWh) mainWh.totalPcs += (pass - oldPass);
+    if (rejWh) rejWh.totalPcs += (rejectedQty - oldRej);
+    const skuItem = state.skuList.find(s => s.sku === o.sku);
+    if (skuItem) skuItem.stock += (pass - oldPass);
+
+    if (vendor) {
+      if (wasPending) vendor.totalPO += o.poQty;
+      vendor.totalReceived += (receivedQty - oldRec);
+      vendor.totalPassed += (pass - oldPass);
+      vendor.totalRejected += (rejectedQty - oldRej);
+      vendor.totalShortage += (short - oldShort);
     }
 
     ui.selectedInboundPoId = o.id;
     saveState(); closeModal(); updateNavigationUI(); renderWorkspace();
-    showToast(`Data ${o.id} diperbarui: Datang ${fmt(receivedQty)}, Siap Jual ${fmt(pass)}, Cacat ${fmt(rejectedQty)}, Kurang ${fmt(short)}.`);
+    showToast(wasPending
+      ? `QC ${o.id} tersimpan (${o.receivedDate}): ${fmt(pass)} pcs siap jual masuk stok!`
+      : `Edit QC ${o.id} tersimpan & dicatat ke Riwayat.`);
+  }
+
+  function deleteInboundPo(poId) {
+    const idx = state.inboundOrders.findIndex(x => x.id === poId);
+    if (idx === -1) return;
+    const o = state.inboundOrders[idx];
+    const wasConfirmed = o.status !== 'Menunggu Barang Datang';
+    state.inboundHistory = state.inboundHistory || [];
+    state.inboundHistory.unshift({
+      histId: 'HIS-' + Date.now(),
+      action: 'Hapus',
+      timestamp: formatNowStamp(),
+      isoDate: formatTodayIso(),
+      poId: o.id,
+      batchCode: o.batchCode,
+      summary: `${o.productName} (${o.variant}) · ${fmt(o.poQty)} pcs · ${o.vendorName} (${o.status})`,
+      snapshot: JSON.parse(JSON.stringify(o))
+    });
+    if (wasConfirmed) {
+      const mainWh = state.warehouses.find(w => w.id === 'WH-MAIN');
+      const rejWh = state.warehouses.find(w => w.id === 'WH-REJ');
+      if (mainWh) mainWh.totalPcs = Math.max(0, mainWh.totalPcs - o.qcPassedQty);
+      if (rejWh) rejWh.totalPcs = Math.max(0, rejWh.totalPcs - o.qcRejectedQty);
+      const skuItem = state.skuList.find(s => s.sku === o.sku);
+      if (skuItem) skuItem.stock = Math.max(0, skuItem.stock - o.qcPassedQty);
+    }
+    state.inboundOrders.splice(idx, 1);
+    if (ui.selectedInboundPoId === poId) ui.selectedInboundPoId = (state.inboundOrders[0] && state.inboundOrders[0].id) || null;
+    saveState(); updateNavigationUI(); renderWorkspace();
+    showToast(`${o.id} dihapus dan masuk ke Riwayat (bisa di-restore kapan saja).`, 'warning');
+  }
+
+  function restoreInboundHistory(histId) {
+    const hIdx = (state.inboundHistory || []).findIndex(h => h.histId === histId);
+    if (hIdx === -1) return;
+    const hEntry = state.inboundHistory[hIdx];
+    const snap = JSON.parse(JSON.stringify(hEntry.snapshot));
+
+    if (hEntry.action === 'Hapus') {
+      state.inboundOrders.unshift(snap);
+      if (snap.status !== 'Menunggu Barang Datang') {
+        const mainWh = state.warehouses.find(w => w.id === 'WH-MAIN');
+        const rejWh = state.warehouses.find(w => w.id === 'WH-REJ');
+        if (mainWh) mainWh.totalPcs += snap.qcPassedQty;
+        if (rejWh) rejWh.totalPcs += snap.qcRejectedQty;
+        const skuItem = state.skuList.find(s => s.sku === snap.sku);
+        if (skuItem) skuItem.stock += snap.qcPassedQty;
+      }
+      showToast(`Data terhapus ${snap.id} berhasil di-restore kembali!`);
+    } else if (hEntry.action === 'Edit') {
+      const curIdx = state.inboundOrders.findIndex(x => x.id === snap.id);
+      if (curIdx !== -1) {
+        const cur = state.inboundOrders[curIdx];
+        const passDiff = snap.qcPassedQty - (cur.status === 'Menunggu Barang Datang' ? 0 : cur.qcPassedQty);
+        const rejDiff = snap.qcRejectedQty - (cur.status === 'Menunggu Barang Datang' ? 0 : cur.qcRejectedQty);
+        const mainWh = state.warehouses.find(w => w.id === 'WH-MAIN');
+        const rejWh = state.warehouses.find(w => w.id === 'WH-REJ');
+        if (mainWh) mainWh.totalPcs = Math.max(0, mainWh.totalPcs + passDiff);
+        if (rejWh) rejWh.totalPcs = Math.max(0, rejWh.totalPcs + rejDiff);
+        const skuItem = state.skuList.find(s => s.sku === snap.sku);
+        if (skuItem) skuItem.stock = Math.max(0, skuItem.stock + passDiff);
+        state.inboundOrders[curIdx] = snap;
+      } else {
+        state.inboundOrders.unshift(snap);
+      }
+      showToast(`Versi sebelum edit untuk ${snap.id} berhasil di-restore!`);
+    }
+    state.inboundHistory.splice(hIdx, 1);
+    ui.selectedInboundPoId = snap.id;
+    saveState(); updateNavigationUI(); renderWorkspace();
+  }
+
+  function changeDefectSeverity(poId, defectIdx, severity) {
+    const o = state.inboundOrders.find(x => x.id === poId);
+    if (!o || !o.defects || !o.defects[defectIdx]) return;
+    const sev = severity === 'Mayor' ? 'Mayor' : 'Minor';
+    o.defects[defectIdx].severity = sev;
+    o.defects[defectIdx].disposition = sev === 'Mayor' ? 'Retur & Tukar (Konveksi)' : 'Gudang Masuk (Minor)';
+    saveState(); renderWorkspace();
+    showToast(`${o.id} (${o.defects[defectIdx].category}) diset ${sev} → ${sev === 'Minor' ? 'Gudang Masuk' : 'Retur & Tukar'}.`);
+  }
+
+  function submitNewVendor(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const id = 'VND-' + String(state.vendors.length + 1).padStart(2, '0');
+    state.vendors.unshift({
+      id,
+      name: String(fd.get('name')).trim(),
+      city: String(fd.get('city')).trim(),
+      specialty: String(fd.get('specialty')).trim(),
+      address: String(fd.get('address')).trim(),
+      phone: String(fd.get('phone')).trim(),
+      blacklisted: false,
+      blacklistReason: '',
+      totalPO: 0, totalReceived: 0, totalPassed: 0, totalRejected: 0, totalShortage: 0
+    });
+    saveState(); renderWorkspace();
+    showToast(`Vendor baru ${fd.get('name')} berhasil ditambahkan!`);
+  }
+
+  function toggleVendorBlacklist(vendorId) {
+    const v = state.vendors.find(x => x.id === vendorId);
+    if (!v) return;
+    v.blacklisted = !v.blacklisted;
+    v.blacklistReason = v.blacklisted ? `Diblacklist pada ${formatTodayId()}` : '';
+    saveState(); renderWorkspace();
+    showToast(v.blacklisted ? `${v.name} dimasukkan ke daftar BLACKLIST.` : `${v.name} dipulihkan dari blacklist.`, v.blacklisted ? 'error' : 'success');
   }
 
   function submitNewPOOnly(e) {
     e.preventDefault();
     const fd = new FormData(e.target);
     const vendor = state.vendors.find(v => v.id === fd.get('vendorId')) || state.vendors[0];
+    if (vendor && vendor.blacklisted) {
+      showToast(`Vendor ${vendor.name} sedang BLACKLIST! Buka blacklist atau pilih vendor lain.`, 'error');
+      return;
+    }
     const cat = state.catalog.find(c => c.sku === fd.get('catalogSku')) || state.catalog[0];
     const poId = nextPoNumber();
     const poQty = Number(fd.get('poQty')) || 100;
@@ -799,7 +962,7 @@ window.MistyvoriApp = (function () {
     state.inboundOrders.unshift({
       id: poId, batchCode: `BTH-2612-${cat.sku.slice(0, 3)}-${suffix}`,
       vendorId: vendor.id, vendorName: vendor.name, sku: cat.sku, productName: cat.name, variant: `${cat.color} · ${cat.size}`,
-      collection: fd.get('collection'), orderDate: formatTodayId(), receivedDate: '-',
+      collection: fd.get('collection'), orderDate: formatTodayId(), receivedDate: '-', isoDate: formatTodayIso(),
       poQty, receivedQty: poQty, qcPassedQty: poQty, qcRejectedQty: 0, shortageQty: 0, sellableQty: poQty,
       hppUnit: cat.hpp, targetBin: cat.defaultBin, status: 'Menunggu Barang Datang', inspector: '-', defects: [],
       shortageNote: 'Menunggu kedatangan barang dari konveksi.'
@@ -1507,7 +1670,7 @@ window.MistyvoriApp = (function () {
     switchMenu, switchSubTab, toggleMobileSidebar, toggleSidebarCollapse, closeModal, showToast,
     toggleRoleMenu, setRole,
     syncMarketplaceOrders, submitManualOrder, toggleOrderSelect, toggleSelectAllOrders, selectAllNewOrders, bulkProcessOrders, bulkPrintWaybills, markOrderDelivered, submitCancelOrder,
-    recalcInboundPreview, recalcEditInboundModal, selectInboundPo, goToReceivePo, setInboundTableFilter, confirmInboundReceipt, openEditInboundModal, submitEditInboundModal, submitNewPOOnly, selectBarcodePo, openInboundDetail, openBarcodeModal,
+    recalcInboundPreview, recalcEditInboundModal, selectInboundPo, goToReceivePo, setInboundTableFilter, openEditInboundModal, submitEditInboundModal, deleteInboundPo, restoreInboundHistory, changeDefectSeverity, submitNewVendor, toggleVendorBlacklist, submitNewPOOnly, selectBarcodePo, openInboundDetail, openBarcodeModal,
     submitTransferForm, openConfirmTransferModal, submitConfirmTransfer, submitEventNumbers,
     selectBin, submitAssignBin,
     verifyPickScan, runPickScan, verifyPackCheck, testPackMismatch, handoverToCourier,

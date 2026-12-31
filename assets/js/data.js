@@ -88,64 +88,66 @@ window.MistyvoriData = (function () {
     // MENU 2 (A): BARANG MASUK & PEMERIKSAAN KUALITAS (INBOUND MANAGEMENT)
     // =====================================================================
     vendors: [
-      { id: 'VND-01', name: 'Konveksi Berkah Textile', city: 'Bandung', specialty: 'Tunik & Dress', totalPO: 2400, totalReceived: 2375, totalPassed: 2315, totalRejected: 60, totalShortage: 25 },
-      { id: 'VND-02', name: 'CV Rapi Jahit Modest', city: 'Cimahi', specialty: 'Koko & Kemeja', totalPO: 1800, totalReceived: 1742, totalPassed: 1620, totalRejected: 122, totalShortage: 58 },
-      { id: 'VND-03', name: 'Atelier Sinar Garment', city: 'Bandung', specialty: 'Outerwear & Family', totalPO: 1500, totalReceived: 1495, totalPassed: 1478, totalRejected: 17, totalShortage: 5 },
-      { id: 'VND-04', name: 'Sentra Scarf Nusantara', city: 'Majalaya', specialty: 'Scarf & Mukena', totalPO: 2100, totalReceived: 2040, totalPassed: 1930, totalRejected: 110, totalShortage: 60 },
-      { id: 'VND-05', name: 'Konveksi Al-Falah', city: 'Garut', specialty: 'Pakaian Anak & Tunik', totalPO: 1200, totalReceived: 1188, totalPassed: 1166, totalRejected: 22, totalShortage: 12 }
+      { id: 'VND-01', name: 'Konveksi Berkah Textile', city: 'Bandung', specialty: 'Tunik & Dress', address: 'Jl. Cisirung No. 48, Dayeuhkolot, Kab. Bandung', phone: '0812-2211-4401', blacklisted: false, blacklistReason: '', totalPO: 2400, totalReceived: 2375, totalPassed: 2315, totalRejected: 60, totalShortage: 25 },
+      { id: 'VND-02', name: 'CV Rapi Jahit Modest', city: 'Cimahi', specialty: 'Koko & Kemeja', address: 'Jl. Leuwigajah No. 112, Cimahi Selatan', phone: '0813-9400-8821', blacklisted: false, blacklistReason: '', totalPO: 1800, totalReceived: 1742, totalPassed: 1620, totalRejected: 122, totalShortage: 58 },
+      { id: 'VND-03', name: 'Atelier Sinar Garment', city: 'Bandung', specialty: 'Outerwear & Family', address: 'Jl. Soekarno Hatta No. 305, Bandung Kidul', phone: '0811-2244-7790', blacklisted: false, blacklistReason: '', totalPO: 1500, totalReceived: 1495, totalPassed: 1478, totalRejected: 17, totalShortage: 5 },
+      { id: 'VND-04', name: 'Sentra Scarf Nusantara', city: 'Majalaya', specialty: 'Scarf & Mukena', address: 'Jl. Raya Laswi No. 19, Majalaya, Kab. Bandung', phone: '0857-2009-3318', blacklisted: false, blacklistReason: '', totalPO: 2100, totalReceived: 2040, totalPassed: 1930, totalRejected: 110, totalShortage: 60 },
+      { id: 'VND-05', name: 'Konveksi Al-Falah', city: 'Garut', specialty: 'Pakaian Anak & Tunik', address: 'Jl. Ahmad Yani No. 74, Garut Kota', phone: '0821-1880-5502', blacklisted: false, blacklistReason: '', totalPO: 1200, totalReceived: 1188, totalPassed: 1166, totalRejected: 22, totalShortage: 12 }
     ],
+
+    inboundHistory: [],
 
     inboundOrders: [
       {
         id: 'PO2026004', batchCode: 'BTH-2612-AZT-01', vendorId: 'VND-01', vendorName: 'Konveksi Berkah Textile',
         sku: 'AZT-BLK-SM', productName: 'Aziza Tunik', variant: 'Hitam · SM', collection: 'Raya Collections 2027',
-        orderDate: '22 Des 2026', receivedDate: '30 Des 2026',
+        orderDate: '22 Des 2026', receivedDate: '30 Des 2026', isoDate: '2026-12-30',
         poQty: 1000, receivedQty: 990, qcPassedQty: 965, qcRejectedQty: 25, shortageQty: 10, sellableQty: 965,
         hppUnit: 150000, targetBin: 'A-01-02', status: 'Selesai Cek (Ada Selisih)', inspector: 'Dina Rahmawati',
         defects: [
-          { category: 'Jahitan Lepas / Tidak Rapi', qty: 11, disposition: 'Retur Perbaikan Konveksi', note: 'Bagian kerah & lengan kiri kurang terkunci', photoTag: 'FOTO_CACAT_041A.jpg' },
-          { category: 'Noda Minyak / Kain', qty: 8, disposition: 'Area Barang Cacat (Diskon)', note: 'Noda titik tinta/minyak mesin di bagian depan bawah', photoTag: 'FOTO_CACAT_041B.jpg' },
-          { category: 'Kancing / Aksesori Hilang', qty: 6, disposition: 'Retur Perbaikan Konveksi', note: 'Kancing manset kurang 1 buah', photoTag: 'FOTO_CACAT_041C.jpg' }
+          { category: 'Jahitan Lepas / Tidak Rapi', severity: 'Mayor', qty: 11, disposition: 'Retur & Tukar (Konveksi)', note: 'Bagian kerah & lengan kiri kurang terkunci', photoTag: 'FOTO_CACAT_041A.jpg' },
+          { category: 'Noda Minyak / Kain', severity: 'Minor', qty: 8, disposition: 'Gudang Masuk (Minor)', note: 'Noda titik tinta/minyak mesin di bagian depan bawah', photoTag: 'FOTO_CACAT_041B.jpg' },
+          { category: 'Kancing / Aksesori Hilang', severity: 'Minor', qty: 6, disposition: 'Gudang Masuk (Minor)', note: 'Kancing manset kurang 1 buah', photoTag: 'FOTO_CACAT_041C.jpg' }
         ],
         shortageNote: 'Konveksi mengonfirmasi 10 pcs tertinggal di tahap finishing, dikirim susulan 2 Jan 2027.'
       },
       {
         id: 'PO2026003', batchCode: 'BTH-2612-ZKK-04', vendorId: 'VND-02', vendorName: 'CV Rapi Jahit Modest',
         sku: 'ZKK-NVY-LXL', productName: 'Zea Koko', variant: 'Navy · LXL', collection: 'Menyapa Kembali',
-        orderDate: '19 Des 2026', receivedDate: '28 Des 2026',
+        orderDate: '19 Des 2026', receivedDate: '28 Des 2026', isoDate: '2026-12-28',
         poQty: 600, receivedQty: 572, qcPassedQty: 528, qcRejectedQty: 44, shortageQty: 28, sellableQty: 528,
         hppUnit: 132000, targetBin: 'B-02-01', status: 'Perlu Klaim Vendor', inspector: 'Budi Santoso',
         defects: [
-          { category: 'Ukuran Tidak Sesuai Standar', qty: 26, disposition: 'Retur ke Konveksi', note: 'Lingkar dada meleset -2.5cm dari standar LXL', photoTag: 'FOTO_CACAT_040A.jpg' },
-          { category: 'Warna Belang Antar Kain', qty: 18, disposition: 'Area Barang Cacat', note: 'Perbedaan lot warna antara saku dan badan', photoTag: 'FOTO_CACAT_040B.jpg' }
+          { category: 'Ukuran Tidak Sesuai Standar', severity: 'Mayor', qty: 26, disposition: 'Retur & Tukar (Konveksi)', note: 'Lingkar dada meleset -2.5cm dari standar LXL', photoTag: 'FOTO_CACAT_040A.jpg' },
+          { category: 'Warna Belang Antar Kain', severity: 'Mayor', qty: 18, disposition: 'Retur & Tukar (Konveksi)', note: 'Perbedaan lot warna antara saku dan badan', photoTag: 'FOTO_CACAT_040B.jpg' }
         ],
         shortageNote: 'Kekurangan 28 pcs karena kain habis — diajukan pemotongan tagihan.'
       },
       {
         id: 'PO2026002', batchCode: 'BTH-2612-LND-02', vendorId: 'VND-03', vendorName: 'Atelier Sinar Garment',
         sku: 'LND-SGE-SM', productName: 'Lana Dress', variant: 'Sage · SM', collection: 'Somewhere',
-        orderDate: '18 Des 2026', receivedDate: '27 Des 2026',
+        orderDate: '18 Des 2026', receivedDate: '27 Des 2026', isoDate: '2026-12-27',
         poQty: 500, receivedQty: 500, qcPassedQty: 494, qcRejectedQty: 6, shortageQty: 0, sellableQty: 494,
         hppUnit: 140000, targetBin: 'A-02-01', status: 'Selesai Cek Kualitas', inspector: 'Dina Rahmawati',
-        defects: [{ category: 'Resleting Seret', qty: 6, disposition: 'Perbaikan Internal', note: 'Resleting belakang perlu ganti kepala zip', photoTag: 'FOTO_CACAT_039A.jpg' }],
+        defects: [{ category: 'Resleting Seret', severity: 'Minor', qty: 6, disposition: 'Gudang Masuk (Minor)', note: 'Resleting belakang perlu ganti kepala zip', photoTag: 'FOTO_CACAT_039A.jpg' }],
         shortageNote: 'Pengiriman lengkap 100% sesuai pesanan.'
       },
       {
         id: 'PO2026001', batchCode: 'BTH-2612-SCF-09', vendorId: 'VND-04', vendorName: 'Sentra Scarf Nusantara',
         sku: 'SCF-CRM-ALL', productName: 'Voal Daily Scarf', variant: 'Cream · All Size', collection: 'Hajj & Umrah',
-        orderDate: '15 Des 2026', receivedDate: '26 Des 2026',
+        orderDate: '15 Des 2026', receivedDate: '26 Des 2026', isoDate: '2026-12-26',
         poQty: 800, receivedQty: 768, qcPassedQty: 720, qcRejectedQty: 48, shortageQty: 32, sellableQty: 720,
         hppUnit: 42000, targetBin: 'C-01-01', status: 'Perlu Klaim Vendor', inspector: 'Siti Aisyah',
         defects: [
-          { category: 'Potongan Laser Tepi Gosong', qty: 34, disposition: 'Retur ke Pemasok', note: 'Pinggiran scarf terlalu panas meninggalkan garis coklat', photoTag: 'FOTO_CACAT_038A.jpg' },
-          { category: 'Benang Ketarik', qty: 14, disposition: 'Area Barang Cacat', note: 'Serat voal ketarik di bagian tengah', photoTag: 'FOTO_CACAT_038B.jpg' }
+          { category: 'Potongan Laser Tepi Gosong', severity: 'Mayor', qty: 34, disposition: 'Retur & Tukar (Konveksi)', note: 'Pinggiran scarf terlalu panas meninggalkan garis coklat', photoTag: 'FOTO_CACAT_038A.jpg' },
+          { category: 'Benang Ketarik', severity: 'Minor', qty: 14, disposition: 'Gudang Masuk (Minor)', note: 'Serat voal ketarik di bagian tengah', photoTag: 'FOTO_CACAT_038B.jpg' }
         ],
         shortageNote: 'Kurang kirim 32 pcs (1 karton tertahan ekspedisi pemasok).'
       },
       {
         id: 'PO2026005', batchCode: 'BTH-2612-RMT-05', vendorId: 'VND-05', vendorName: 'Konveksi Al-Falah',
         sku: 'RMT-MCH-SM', productName: 'Ruma Tunik', variant: 'Mocha · SM', collection: 'Meraih',
-        orderDate: '30 Des 2026', receivedDate: '-',
+        orderDate: '30 Des 2026', receivedDate: '-', isoDate: '2026-12-30',
         poQty: 400, receivedQty: 400, qcPassedQty: 400, qcRejectedQty: 0, shortageQty: 0, sellableQty: 400,
         hppUnit: 110000, targetBin: 'B-01-01', status: 'Menunggu Barang Datang', inspector: '-',
         defects: [],

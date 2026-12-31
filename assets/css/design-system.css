@@ -868,6 +868,9 @@ button { cursor: pointer; }
 }
 .data-table tbody tr:hover { background: #FAFAFB; }
 .data-table tbody tr.is-highlighted { background: rgba(253, 240, 235, 0.55); }
+.data-table.is-compact { min-width: 760px; }
+.data-table.is-compact th { padding: 9px 8px; font-size: 10.5px; }
+.data-table.is-compact td { padding: 10px 8px; font-size: 12px; }
 .text-right { text-align: right; }
 .text-center { text-align: center; }
 .text-bold { font-weight: 700; }

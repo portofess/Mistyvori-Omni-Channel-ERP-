@@ -249,31 +249,159 @@ window.MistyvoriViewsDEF = (function () {
   }
 
   // =========================================================================
-  // MENU E: RETUR & PENUKARAN PRODUK (ATURAN KHUSUS MISTYVORI)
+  // MENU E: RETUR & PENUKARAN PRODUK (TERHUBUNG OTOMATIS DENGAN DEFECT MAYOR INBONE)
   // =========================================================================
   function renderExchange(state, ui, app) {
-    const { fmtRp, esc, ico } = h(app);
+    const { fmt, fmtRp, esc, ico } = h(app);
     const sub = ui.subTab || 'submit';
+    const returDateSort = ui.returDateSort || 'desc';
+
+    // Kumpulkan barang retur otomatis dari Defect MAYOR di Inbone QC
+    const returRows = [];
+    (state.inboundOrders || []).forEach(o => {
+      if (o.status === 'Menunggu Barang Datang' || !Array.isArray(o.defects)) return;
+      o.defects.forEach((d, idx) => {
+        if (d.severity === 'Mayor') {
+          returRows.push({
+            id: `${o.id}-D${idx + 1}`,
+            poId: o.id,
+            defectIdx: idx,
+            kind: 'Retur (Cacat Mayor QC)',
+            date: o.receivedDate,
+            isoDate: o.isoDate || '2026-12-31',
+            source: o.vendorName,
+            product: `${o.productName} (${o.variant})`,
+            sku: o.sku,
+            qty: d.qty,
+            detail: `${d.category} · ${d.note}`,
+            photo: d.photoTag,
+            status: 'Masuk Area Retur (Mayor)'
+          });
+        }
+      });
+    });
+
+    const tukarRows = (state.exchanges || []).map(x => ({
+      id: x.id,
+      kind: x.type,
+      date: x.requestDate || '31 Des 2026',
+      isoDate: x.requestDate || '2026-12-31',
+      source: `${x.customer} (${x.channel})`,
+      product: `${x.origProduct} → ${x.newProduct}`,
+      sku: x.newSku || '-',
+      qty: x.qty,
+      detail: `Biaya Layanan ${fmtRp(x.serviceFee)} · Total ${fmtRp(x.totalCustomerPay)}`,
+      photo: x.photoProof,
+      status: x.stage
+    }));
+
+    const totalReturPcs = returRows.reduce((s, r) => s + r.qty, 0);
+    const totalTukarPcs = tukarRows.reduce((s, r) => s + r.qty, 0);
+    const totalAllCount = returRows.length + tukarRows.length;
+    const totalAllPcs = totalReturPcs + totalTukarPcs;
+
+    const topSummaryCards = `
+      <div class="bento-row grid-3" style="gap:12px;margin-bottom:14px">
+        <button type="button" onclick="window.MistyvoriApp.switchSubTab('list_all')" class="bento-card" style="text-align:left;cursor:pointer;border:${sub === 'list_all' ? '2px solid #F45D2F' : '1px solid #E4E4E7'}">
+          <div class="flex-between"><span class="kpi-label">Total Menu Retur &amp; Tukar</span><span class="badge badge-dark">Lihat Daftar →</span></div>
+          <div class="kpi-val num" style="font-size:26px;margin-top:6px">${fmt(totalAllCount)} <span class="kpi-val-unit">data (${fmt(totalAllPcs)} pcs)</span></div>
+          <div class="text-muted" style="font-size:11.5px;margin-top:4px">Gabungan Retur Mayor + Penukaran Pelanggan</div>
+        </button>
+        <button type="button" onclick="window.MistyvoriApp.switchSubTab('list_retur')" class="bento-card" style="text-align:left;cursor:pointer;border:${sub === 'list_retur' ? '2px solid #F45D2F' : '1px solid #FBCACA'};background:#FEF7F7">
+          <div class="flex-between"><span class="kpi-label">Total Menu Retur</span><span class="badge badge-red">Lihat Daftar →</span></div>
+          <div class="kpi-val text-red num" style="font-size:26px;margin-top:6px">${fmt(returRows.length)} <span class="kpi-val-unit">data (${fmt(totalReturPcs)} pcs)</span></div>
+          <div class="text-muted" style="font-size:11.5px;margin-top:4px">Otomatis masuk dari Defect Mayor QC Inbone</div>
+        </button>
+        <button type="button" onclick="window.MistyvoriApp.switchSubTab('list_tukar')" class="bento-card" style="text-align:left;cursor:pointer;border:${sub === 'list_tukar' ? '2px solid #F45D2F' : '1px solid #FAD3C6'};background:#FFF8F6">
+          <div class="flex-between"><span class="kpi-label">Total Menu Tukar</span><span class="badge badge-coral">Lihat Daftar →</span></div>
+          <div class="kpi-val text-coral num" style="font-size:26px;margin-top:6px">${fmt(tukarRows.length)} <span class="kpi-val-unit">data (${fmt(totalTukarPcs)} pcs)</span></div>
+          <div class="text-muted" style="font-size:11.5px;margin-top:4px">Pengajuan Tukar Ukuran, Warna &amp; Model</div>
+        </button>
+      </div>
+    `;
 
     const pendingInspect = state.exchanges.filter(e => e.stage !== 'Selesai & Tercatat Pembukuan').length;
+    const mainTab = ['list_all', 'list_retur', 'list_tukar'].includes(sub) ? 'submit' : sub;
 
     const subMenu = `
       <div class="submenu-bar" role="tablist">
-        <button type="button" onclick="window.MistyvoriApp.switchSubTab('submit')" class="submenu-btn ${sub === 'submit' ? 'is-active' : ''}">
+        <button type="button" onclick="window.MistyvoriApp.switchSubTab('submit')" class="submenu-btn ${mainTab === 'submit' ? 'is-active' : ''}">
           ${ico('plus', 13)} Pengajuan
         </button>
-        <button type="button" onclick="window.MistyvoriApp.switchSubTab('inspect')" class="submenu-btn ${sub === 'inspect' ? 'is-active' : ''}">
+        <button type="button" onclick="window.MistyvoriApp.switchSubTab('inspect')" class="submenu-btn ${mainTab === 'inspect' ? 'is-active' : ''}">
           ${ico('clipboard-check', 13)} Cek &amp; Kirim <span class="submenu-count num">${pendingInspect}</span>
         </button>
-        <button type="button" onclick="window.MistyvoriApp.switchSubTab('rules')" class="submenu-btn ${sub === 'rules' ? 'is-active' : ''}">
+        <button type="button" onclick="window.MistyvoriApp.switchSubTab('rules')" class="submenu-btn ${mainTab === 'rules' ? 'is-active' : ''}">
           ${ico('settings', 13)} Aturan
         </button>
       </div>
     `;
 
+    // HALAMAN BARU 1-3: DAFTAR TOTAL RETUR & TUKAR / KHUSUS RETUR / KHUSUS TUKAR
+    if (sub === 'list_all' || sub === 'list_retur' || sub === 'list_tukar') {
+      const combined = (sub === 'list_all' ? [...returRows, ...tukarRows] : sub === 'list_retur' ? returRows : tukarRows)
+        .sort((a, b) => returDateSort === 'asc'
+          ? String(a.isoDate).localeCompare(String(b.isoDate))
+          : String(b.isoDate).localeCompare(String(a.isoDate)));
+      const heading = sub === 'list_all'
+        ? 'Daftar Gabungan Retur &amp; Tukar'
+        : sub === 'list_retur'
+          ? 'Daftar Barang Retur (Defect Mayor dari QC Inbone)'
+          : 'Daftar Pengajuan Tukar Produk (Ukuran, Warna &amp; Model)';
+
+      return `
+        ${topSummaryCards}
+        ${subMenu}
+        <div class="bento-card">
+          <div class="card-head flex-wrap" style="gap:10px">
+            <div class="flex-row flex-wrap" style="gap:10px">
+              <button type="button" class="btn btn-xs btn-outline" onclick="window.MistyvoriApp.switchSubTab('submit')">${ico('arrow-left', 13)} Kembali</button>
+              <div>
+                <h2 class="card-title">${heading}</h2>
+                <p class="card-desc">Total: <strong class="num">${combined.length} data (${fmt(combined.reduce((s, r) => s + r.qty, 0))} pcs)</strong></p>
+              </div>
+            </div>
+            <select class="form-control" style="width:170px;height:34px" onchange="window.MistyvoriApp.setInboundTableFilter('returDateSort', this.value)">
+              <option value="desc" ${returDateSort === 'desc' ? 'selected' : ''}>Tanggal: Terbaru</option>
+              <option value="asc" ${returDateSort === 'asc' ? 'selected' : ''}>Tanggal: Terlama</option>
+            </select>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>ID / Sumber</th>
+                  <th>Jenis</th>
+                  <th>Produk</th>
+                  <th class="text-right">Qty</th>
+                  <th>Rincian &amp; Bukti</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${combined.length === 0 ? `<tr><td colspan="7" class="text-center text-muted" style="padding:24px">Belum ada data pada daftar ini.</td></tr>` : combined.map(r => `
+                  <tr>
+                    <td class="num text-semi">${esc(r.date)}</td>
+                    <td><div class="text-bold num">${esc(r.id)}</div><div class="text-muted" style="font-size:11px">${esc(r.source)}</div></td>
+                    <td><span class="badge ${r.kind.includes('Retur') ? 'badge-red' : 'badge-coral'}">${esc(r.kind)}</span></td>
+                    <td class="text-semi">${esc(r.product)}</td>
+                    <td class="text-right text-bold num">${fmt(r.qty)} pcs</td>
+                    <td><div>${esc(r.detail)}</div><div class="mono text-muted" style="font-size:10.5px">${esc(r.photo || '-')}</div></td>
+                    <td><span class="badge ${r.status.includes('Selesai') ? 'badge-green' : r.status.includes('Mayor') ? 'badge-red' : 'badge-amber'}">${esc(r.status)}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
     // SUB 1: FORMULIR PENGAJUAN PENUKARAN (VALIDASI 2 HARI, VIDEO UNBOXING, TARIF 25K/30K/35K, SELISIH HARGA, RESERVASI)
     if (sub === 'submit') {
       return `
+        ${topSummaryCards}
         ${subMenu}
 <div class="input-panel">
           <div class="input-panel-head">
@@ -399,6 +527,7 @@ window.MistyvoriViewsDEF = (function () {
     // SUB 2: PEMERIKSAAN BARANG KEMBALI, KIRIM ULANG & PENCATATAN KE PEMBUKUAN
     if (sub === 'inspect') {
       return `
+        ${topSummaryCards}
         ${subMenu}
 <div style="display:flex;flex-direction:column;gap:12px">
           ${state.exchanges.map(x => `
@@ -433,6 +562,7 @@ window.MistyvoriViewsDEF = (function () {
 
     // SUB 3: PENGATURAN ATURAN FLEKSIBEL PER KANAL
     return `
+      ${topSummaryCards}
       ${subMenu}
 <div class="bento-card">
         <div class="card-head"><h2 class="card-title">Kebijakan Penukaran Produk per Kanal</h2></div>

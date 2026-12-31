@@ -93,7 +93,7 @@ window.MistyvoriShell = (function () {
       : '';
 
     const warehouseLinks = [
-      can('inbound') ? `<a href="${PAGE_FILES.inbound}" data-nav="inbound" class="${navCls('inbound')}" title="Barang Masuk">${ico('package-check', 17)}<span class="nav-label truncate">Barang Masuk</span></a>` : '',
+      can('inbound') ? `<a href="${PAGE_FILES.inbound}" data-nav="inbound" class="${navCls('inbound')}" title="Inbone">${ico('package-check', 17)}<span class="nav-label truncate">Inbone</span></a>` : '',
       can('multiwh') ? `<a href="${PAGE_FILES.multiwh}" data-nav="multiwh" class="${navCls('multiwh')}" title="Gudang & Event">${ico('warehouse', 17)}<span class="nav-label truncate">Gudang &amp; Event</span><span id="badge-variance" class="nav-counter is-danger num">-5</span></a>` : '',
       can('locations') ? `<a href="${PAGE_FILES.locations}" data-nav="locations" class="${navCls('locations')}" title="Lokasi Rak">${ico('grid-3x3', 17)}<span class="nav-label truncate">Lokasi Rak</span></a>` : '',
       can('fulfillment') ? `<a href="${PAGE_FILES.fulfillment}" data-nav="fulfillment" class="${navCls('fulfillment')}" title="Kemas & Kirim">${ico('truck', 17)}<span class="nav-label truncate">Kemas &amp; Kirim</span><span id="badge-fulfill" class="nav-counter num">4</span></a>` : '',
