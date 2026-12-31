@@ -127,7 +127,7 @@ button { cursor: pointer; }
 .sidebar {
   background: #FCFCFD;
   border-right: 1px solid #F0F0F2;
-  padding: 16px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -136,19 +136,23 @@ button { cursor: pointer; }
   top: 0;
   height: 100vh;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #E4E4E7 transparent;
 }
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-thumb { background: #E4E4E7; border-radius: 9999px; }
 
 .workspace-card {
-  background: #FFFFFF;
-  border: 1px solid var(--border-subtle);
-  border-radius: 15px;
-  padding: 10px 11px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 2px 4px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  box-shadow: var(--shadow-card);
-  margin-bottom: 20px;
+  box-shadow: none;
+  margin-bottom: 10px;
 }
 
 .workspace-brand {
