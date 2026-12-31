@@ -152,20 +152,6 @@ window.MistyvoriShell = (function () {
                   <nav class="nav-list">${warehouseLinks}</nav>
                 </div>
               ` : ''}
-
-              <div class="nav-section">
-                <div class="nav-section-label">Lainnya</div>
-                <nav class="nav-list">
-                  <button type="button" onclick="window.MistyvoriApp.openGuideModal()" class="nav-item" title="Kamus Istilah">
-                    ${ico('file-text', 17)}
-                    <span class="nav-label truncate">Kamus Istilah</span>
-                  </button>
-                  <button type="button" onclick="window.MistyvoriApp.resetDemoData()" class="nav-item" title="Reset Data">
-                    ${ico('rotate-ccw', 17)}
-                    <span class="nav-label truncate">Reset Data</span>
-                  </button>
-                </nav>
-              </div>
             </div>
 
             <div class="sidebar-footer">
