@@ -89,10 +89,11 @@ window.MistyvoriViewsABC = (function () {
                   <th class="text-center">Kotak Rak</th>
                   <th>Pemeriksa QC</th>
                   <th class="text-right">Jumlah Lolos QC</th>
+                  <th class="text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody>
-                ${passedOrders.length === 0 ? `<tr><td colspan="7" class="text-center text-muted" style="padding:24px">Belum ada barang lolos QC.</td></tr>` : passedOrders.map(o => `
+                ${passedOrders.length === 0 ? `<tr><td colspan="8" class="text-center text-muted" style="padding:24px">Belum ada barang lolos QC.</td></tr>` : passedOrders.map(o => `
                   <tr>
                     <td class="num text-semi">${esc(o.receivedDate)}</td>
                     <td><div class="text-bold num">${esc(o.id)}</div><div class="mono text-muted" style="font-size:11px">${esc(o.batchCode)}</div></td>
@@ -101,6 +102,9 @@ window.MistyvoriViewsABC = (function () {
                     <td class="text-center mono"><span class="badge badge-neutral">${esc(o.targetBin)}</span></td>
                     <td>${esc(o.inspector)}</td>
                     <td class="text-right text-bold text-green num" style="font-size:14px">${fmt(o.qcPassedQty)} pcs</td>
+                    <td class="text-right">
+                      <button type="button" class="btn btn-xs btn-red-soft" onclick="window.MistyvoriApp.deleteInboundPo('${esc(o.id)}')" title="Hapus &amp; pindahkan ke Riwayat">${ico('trash-2', 13)} Hapus</button>
+                    </td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -180,10 +184,11 @@ window.MistyvoriViewsABC = (function () {
                   <th class="text-right">Qty Cacat</th>
                   <th>Defect (Minor / Mayor)</th>
                   <th>Tujuan Otomatis</th>
+                  <th class="text-right">Aksi</th>
                 </tr>
               </thead>
               <tbody>
-                ${filteredDefects.length === 0 ? `<tr><td colspan="7" class="text-center text-muted" style="padding:24px">Tidak ada barang cacat yang cocok.</td></tr>` : filteredDefects.map(r => `
+                ${filteredDefects.length === 0 ? `<tr><td colspan="8" class="text-center text-muted" style="padding:24px">Tidak ada barang cacat yang cocok.</td></tr>` : filteredDefects.map(r => `
                   <tr>
                     <td class="num text-semi">${esc(r.receivedDate)}</td>
                     <td><div class="text-bold num">${esc(r.poId)}</div><div class="text-muted" style="font-size:11px">${esc(r.vendorName)}</div></td>
@@ -203,6 +208,9 @@ window.MistyvoriViewsABC = (function () {
                       ${r.severity === 'Minor'
                         ? `<span class="badge badge-amber">Gudang Masuk (Minor)</span>`
                         : `<span class="badge badge-red">Retur &amp; Tukar</span>`}
+                    </td>
+                    <td class="text-right">
+                      <button type="button" class="btn btn-xs btn-red-soft" onclick="window.MistyvoriApp.deleteDefectEntry('${esc(r.poId)}', ${r.defectIdx})" title="Hapus catatan cacat">${ico('trash-2', 13)} Hapus</button>
                     </td>
                   </tr>
                 `).join('')}

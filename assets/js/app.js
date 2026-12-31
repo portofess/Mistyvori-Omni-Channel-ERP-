@@ -909,6 +909,40 @@ window.MistyvoriApp = (function () {
     saveState(); updateNavigationUI(); renderWorkspace();
   }
 
+  function deleteDefectEntry(poId, defectIdx) {
+    const o = state.inboundOrders.find(x => x.id === poId);
+    if (!o) return;
+    state.inboundHistory = state.inboundHistory || [];
+    state.inboundHistory.unshift({
+      histId: 'HIS-' + Date.now(),
+      action: 'Hapus',
+      timestamp: formatNowStamp(),
+      isoDate: formatTodayIso(),
+      poId: o.id,
+      batchCode: o.batchCode,
+      summary: `Hapus catatan cacat pada ${o.id} (${o.productName})`,
+      snapshot: JSON.parse(JSON.stringify(o))
+    });
+
+    let removedQty = 0;
+    if (Array.isArray(o.defects) && o.defects[defectIdx]) {
+      removedQty = Number(o.defects[defectIdx].qty) || 0;
+      o.defects.splice(defectIdx, 1);
+      o.qcRejectedQty = Math.max(0, o.qcRejectedQty - removedQty);
+    } else {
+      removedQty = o.qcRejectedQty;
+      o.defects = [];
+      o.qcRejectedQty = 0;
+    }
+
+    const rejWh = state.warehouses.find(w => w.id === 'WH-REJ');
+    if (rejWh) rejWh.totalPcs = Math.max(0, rejWh.totalPcs - removedQty);
+    o.status = computeInboundStatus(o.poQty, o.receivedQty, o.qcRejectedQty);
+
+    saveState(); updateNavigationUI(); renderWorkspace();
+    showToast(`Data cacat pada ${o.id} dihapus (${fmt(removedQty)} pcs) & dicatat ke Riwayat.`, 'warning');
+  }
+
   function changeDefectSeverity(poId, defectIdx, severity) {
     const o = state.inboundOrders.find(x => x.id === poId);
     if (!o || !o.defects || !o.defects[defectIdx]) return;
@@ -1670,7 +1704,7 @@ window.MistyvoriApp = (function () {
     switchMenu, switchSubTab, toggleMobileSidebar, toggleSidebarCollapse, closeModal, showToast,
     toggleRoleMenu, setRole,
     syncMarketplaceOrders, submitManualOrder, toggleOrderSelect, toggleSelectAllOrders, selectAllNewOrders, bulkProcessOrders, bulkPrintWaybills, markOrderDelivered, submitCancelOrder,
-    recalcInboundPreview, recalcEditInboundModal, selectInboundPo, goToReceivePo, setInboundTableFilter, openEditInboundModal, submitEditInboundModal, deleteInboundPo, restoreInboundHistory, changeDefectSeverity, submitNewVendor, toggleVendorBlacklist, submitNewPOOnly, selectBarcodePo, openInboundDetail, openBarcodeModal,
+    recalcInboundPreview, recalcEditInboundModal, selectInboundPo, goToReceivePo, setInboundTableFilter, openEditInboundModal, submitEditInboundModal, deleteInboundPo, deleteDefectEntry, restoreInboundHistory, changeDefectSeverity, submitNewVendor, toggleVendorBlacklist, submitNewPOOnly, selectBarcodePo, openInboundDetail, openBarcodeModal,
     submitTransferForm, openConfirmTransferModal, submitConfirmTransfer, submitEventNumbers,
     selectBin, submitAssignBin,
     verifyPickScan, runPickScan, verifyPackCheck, testPackMismatch, handoverToCourier,
