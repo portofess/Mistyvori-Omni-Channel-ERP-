@@ -1059,7 +1059,16 @@ Alur penting Mistyvori:
 
       const replayHtml = (agentOn && m.replayMatch && m.replayMatch.menu) ? `<div><button type="button" class="ai-guide-btn" onclick="window.MistyvoriAI.replayMenuGuide('${esc(m.replayMatch.menu)}','${esc(m.replayMatch.tab || '')}','${esc(m.replayMatch.label || '')}',${m.replayMatch.hasInput ? 'true' : 'false'})">▶ Pandu di Layar</button></div>` : '';
 
-      return `${traceHtml}<div class="ai-msg is-ai"><div class="ai-msg-text">${formatAiText(m.text)}</div>${actionCardHtml}${clarifyHtml}${replayHtml}${m.source ? `<div class="ai-msg-src">${esc(m.source)}</div>` : ''}</div>`;
+      const voiceSummaryHtml = m.voiceSummary ? `
+        <div class="ai-voice-summary">
+          <div class="ai-voice-summary-head">
+            <span>🎙️ Ringkasan Mist Talk</span>
+            <span class="badge badge-coral" style="font-size:9.5px;padding:1px 7px">${m.voiceSummary.turns} percakapan · ${m.voiceSummary.actions} aksi</span>
+          </div>
+          ${(m.voiceSummary.highlights || []).map(h => `<div class="ai-voice-summary-item">• ${esc(h)}</div>`).join('')}
+        </div>` : '';
+
+      return `${traceHtml}<div class="ai-msg is-ai"><div class="ai-msg-text">${formatAiText(m.text)}</div>${voiceSummaryHtml}${actionCardHtml}${clarifyHtml}${replayHtml}${m.source ? `<div class="ai-msg-src">${esc(m.source)}</div>` : ''}</div>`;
     });
 
     if (isLoading) {
@@ -1119,6 +1128,15 @@ Alur penting Mistyvori:
         <div id="ai-drawer-body" class="ai-drawer-body"></div>
         <form class="ai-drawer-foot" autocomplete="off" onsubmit="window.MistyvoriAI.handleSubmit(event)">
           <input id="ai-prompt-input" type="text" autocomplete="off" class="form-control" placeholder="Minta isi data atau tanya apa saja..." style="height:38px;font-size:12.5px" />
+          <button type="button" class="ai-misttalk-btn" onclick="window.MistTalk && window.MistTalk.open()" title="Mist Talk — Ngobrol Suara dengan AI 3D" aria-label="Buka Mist Talk">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <line x1="4" y1="10" x2="4" y2="14"></line>
+              <line x1="8" y1="6" x2="8" y2="18"></line>
+              <line x1="12" y1="4" x2="12" y2="20"></line>
+              <line x1="16" y1="7" x2="16" y2="17"></line>
+              <line x1="20" y1="10" x2="20" y2="14"></line>
+            </svg>
+          </button>
           <button type="submit" class="btn btn-coral" style="height:38px;padding:0 14px">${ico('send', 14)}</button>
         </form>
       </aside>
@@ -1216,6 +1234,18 @@ Alur penting Mistyvori:
     }
   }
 
+  function callBrain(question) {
+    const state = window.MistyvoriApp?.getState ? window.MistyvoriApp.getState() : window.MistyvoriData.getInitialState();
+    return callGemini(question, state, isAgentEnabled());
+  }
+
+  function appendMessages(list) {
+    if (!Array.isArray(list) || !list.length) return;
+    list.forEach(m => messages.push(m));
+    saveMessages();
+    renderDrawerContent();
+  }
+
   function handleSubmit(e) {
     e.preventDefault();
     const inp = document.getElementById('ai-prompt-input');
@@ -1229,6 +1259,7 @@ Alur penting Mistyvori:
     mount, toggle, toggleAgentMode, setAgentEnabled, isAgentEnabled,
     toggleKeyBox, applyKey, clearChat, toggleTrace,
     navigateTo, formatAiText, replayMenuGuide, stopTour,
-    shouldGuideScreen, parseLocalFillIntent, ask, handleSubmit
+    shouldGuideScreen, parseLocalFillIntent, callBrain, appendMessages,
+    runTour, runVisualFillTour, ask, handleSubmit
   };
 })();
