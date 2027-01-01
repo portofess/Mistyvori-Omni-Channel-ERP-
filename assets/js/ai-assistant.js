@@ -1145,6 +1145,15 @@ Alur penting Mistyvori:
     ensureAgentOverlay();
     renderDrawerContent();
     document.addEventListener('keydown', e => { if (e.key === 'Escape') stopTour(true); });
+    document.addEventListener('click', e => {
+      const drawer = document.getElementById('ai-drawer');
+      if (!drawer || !drawer.classList.contains('is-open')) return;
+      const t = e.target;
+      if (!t || !t.closest) return;
+      // Jangan tutup jika klik di dalam drawer, tombol FAB Tanya AI, popup Mist Talk, atau HUD panduan layar
+      if (t.closest('#ai-drawer') || t.closest('#ai-fab') || t.closest('#mt-overlay') || t.closest('#ai-agent-hud')) return;
+      toggle(false);
+    });
     if (window.addEventListener) {
       window.addEventListener('resize', syncSpotlightRect);
       window.addEventListener('scroll', syncSpotlightRect, true);
