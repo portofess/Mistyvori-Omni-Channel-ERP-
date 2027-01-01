@@ -28,54 +28,9 @@ window.MistyvoriData = (function () {
     ],
 
     // =====================================================================
-    // MENU 1: PESANAN PENJUALAN (SEMUA KANAL / OMNICHANNEL — 8 FITUR LENGKAP)
+    // MENU 1: PESANAN PENJUALAN (KOSONG DARI 0 — SIAP INPUT / TARIK OTOMATIS)
     // =====================================================================
-    orders: [
-      {
-        id: 'MV-2612-001', channel: 'Shopee', customer: 'Siti Nurhaliza', phone: '0812-3456-1101',
-        sku: 'AZT-BLK-SM', product: 'Aziza Tunik (Hitam · SM)', qty: 1, total: 414000,
-        status: 'Pesanan Baru', courier: 'SPX Express', awb: '', slaHoursLeft: 2.5,
-        orderTime: '31 Des · 07:15', reserved: true, cancelReason: '', refundStatus: '-'
-      },
-      {
-        id: 'MV-2612-002', channel: 'TikTok Shop', customer: 'Rani Kusuma', phone: '0813-9900-2204',
-        sku: 'RMT-MCH-SM', product: 'Ruma Tunik (Mocha · SM)', qty: 1, total: 294000,
-        status: 'Pesanan Baru', courier: 'J&T Express', awb: '', slaHoursLeft: 3.2,
-        orderTime: '31 Des · 07:40', reserved: true, cancelReason: '', refundStatus: '-'
-      },
-      {
-        id: 'MV-2612-003', channel: 'Website Mistyvori', customer: 'Aulia Putri', phone: '0857-2211-8890',
-        sku: 'LND-SGE-SM', product: 'Lana Dress (Sage · SM)', qty: 1, total: 334000,
-        status: 'Siap Diambil', courier: 'JNE Reguler', awb: 'JNE-MV-8841201', slaHoursLeft: 6.0,
-        orderTime: '31 Des · 06:20', reserved: true, cancelReason: '', refundStatus: '-'
-      },
-      {
-        id: 'MV-2612-004', channel: 'WhatsApp', customer: 'Fajar Nugroho', phone: '0821-7788-4411',
-        sku: 'ZKK-NVY-LXL', product: 'Zea Koko (Navy · LXL)', qty: 2, total: 528000,
-        status: 'Pesanan Baru', courier: 'SiCepat', awb: '', slaHoursLeft: 11.5,
-        orderTime: '31 Des · 08:05', reserved: true, cancelReason: '', refundStatus: '-'
-      },
-      {
-        id: 'MV-2612-005', channel: 'Shopee', customer: 'Dina Mardiana', phone: '0819-3322-7766',
-        sku: 'AZT-BLK-LXL', product: 'Aziza Tunik (Hitam · LXL)', qty: 1, total: 414000,
-        status: 'Sedang Dikirim', courier: 'SPX Express', awb: 'SPX-ID-9921044', slaHoursLeft: 0,
-        orderTime: '30 Des · 14:10', reserved: false, cancelReason: '', refundStatus: '-',
-        deliveryStep: 'Dalam Pengantaran Kurir (Bandung → Bekasi)'
-      },
-      {
-        id: 'MV-2612-006', channel: 'Tokopedia', customer: 'Nisa Rahman', phone: '0812-8877-5544',
-        sku: 'AZT-CRM-SM', product: 'Aziza Tunik (Cream · SM)', qty: 1, total: 414000,
-        status: 'Selesai', courier: 'JNE YES', awb: 'JNE-MV-8839012', slaHoursLeft: 0,
-        orderTime: '29 Des · 10:30', reserved: false, cancelReason: '', refundStatus: '-',
-        deliveryStep: 'Diterima Pembeli · 30 Des 16:40'
-      },
-      {
-        id: 'MV-2612-007', channel: 'Lazada', customer: 'Hana Pertiwi', phone: '0856-9090-1234',
-        sku: 'FRK-WHT-SM', product: 'Fara Koko (Putih Tulang · SM)', qty: 1, total: 264000,
-        status: 'Dibatalkan', courier: 'LEX ID', awb: '-', slaHoursLeft: 0,
-        orderTime: '30 Des · 19:20', reserved: false, cancelReason: 'Pembeli salah pilih alamat pengiriman', refundStatus: 'Dana Dikembalikan (Refund Selesai)'
-      }
-    ],
+    orders: [],
 
     // Antrean simulasi saat tombol "Tarik Pesanan Otomatis" diklik
     syncQueueTemplates: [
@@ -85,198 +40,94 @@ window.MistyvoriData = (function () {
     ],
 
     // =====================================================================
-    // MENU 2 (A): BARANG MASUK & PEMERIKSAAN KUALITAS (INBOUND MANAGEMENT)
+    // MENU 2 (A): INBOUND (MASTER KONVEKSI TETAP ADA, DATA INPUT MULAI DARI 0)
     // =====================================================================
     vendors: [
-      { id: 'VND-01', name: 'Konveksi Berkah Textile', city: 'Bandung', specialty: 'Tunik & Dress', address: 'Jl. Cisirung No. 48, Dayeuhkolot, Kab. Bandung', phone: '0812-2211-4401', blacklisted: false, blacklistReason: '', totalPO: 2400, totalReceived: 2375, totalPassed: 2315, totalRejected: 60, totalShortage: 25 },
-      { id: 'VND-02', name: 'CV Rapi Jahit Modest', city: 'Cimahi', specialty: 'Koko & Kemeja', address: 'Jl. Leuwigajah No. 112, Cimahi Selatan', phone: '0813-9400-8821', blacklisted: false, blacklistReason: '', totalPO: 1800, totalReceived: 1742, totalPassed: 1620, totalRejected: 122, totalShortage: 58 },
-      { id: 'VND-03', name: 'Atelier Sinar Garment', city: 'Bandung', specialty: 'Outerwear & Family', address: 'Jl. Soekarno Hatta No. 305, Bandung Kidul', phone: '0811-2244-7790', blacklisted: false, blacklistReason: '', totalPO: 1500, totalReceived: 1495, totalPassed: 1478, totalRejected: 17, totalShortage: 5 },
-      { id: 'VND-04', name: 'Sentra Scarf Nusantara', city: 'Majalaya', specialty: 'Scarf & Mukena', address: 'Jl. Raya Laswi No. 19, Majalaya, Kab. Bandung', phone: '0857-2009-3318', blacklisted: false, blacklistReason: '', totalPO: 2100, totalReceived: 2040, totalPassed: 1930, totalRejected: 110, totalShortage: 60 },
-      { id: 'VND-05', name: 'Konveksi Al-Falah', city: 'Garut', specialty: 'Pakaian Anak & Tunik', address: 'Jl. Ahmad Yani No. 74, Garut Kota', phone: '0821-1880-5502', blacklisted: false, blacklistReason: '', totalPO: 1200, totalReceived: 1188, totalPassed: 1166, totalRejected: 22, totalShortage: 12 }
+      { id: 'VND-01', name: 'Konveksi Berkah Textile', city: 'Bandung', specialty: 'Tunik & Dress', address: 'Jl. Cisirung No. 48, Dayeuhkolot, Kab. Bandung', phone: '0812-2211-4401', blacklisted: false, blacklistReason: '', totalPO: 0, totalReceived: 0, totalPassed: 0, totalRejected: 0, totalShortage: 0 },
+      { id: 'VND-02', name: 'CV Rapi Jahit Modest', city: 'Cimahi', specialty: 'Koko & Kemeja', address: 'Jl. Leuwigajah No. 112, Cimahi Selatan', phone: '0813-9400-8821', blacklisted: false, blacklistReason: '', totalPO: 0, totalReceived: 0, totalPassed: 0, totalRejected: 0, totalShortage: 0 },
+      { id: 'VND-03', name: 'Atelier Sinar Garment', city: 'Bandung', specialty: 'Outerwear & Family', address: 'Jl. Soekarno Hatta No. 305, Bandung Kidul', phone: '0811-2244-7790', blacklisted: false, blacklistReason: '', totalPO: 0, totalReceived: 0, totalPassed: 0, totalRejected: 0, totalShortage: 0 },
+      { id: 'VND-04', name: 'Sentra Scarf Nusantara', city: 'Majalaya', specialty: 'Scarf & Mukena', address: 'Jl. Raya Laswi No. 19, Majalaya, Kab. Bandung', phone: '0857-2009-3318', blacklisted: false, blacklistReason: '', totalPO: 0, totalReceived: 0, totalPassed: 0, totalRejected: 0, totalShortage: 0 },
+      { id: 'VND-05', name: 'Konveksi Al-Falah', city: 'Garut', specialty: 'Pakaian Anak & Tunik', address: 'Jl. Ahmad Yani No. 74, Garut Kota', phone: '0821-1880-5502', blacklisted: false, blacklistReason: '', totalPO: 0, totalReceived: 0, totalPassed: 0, totalRejected: 0, totalShortage: 0 }
     ],
 
     inboundHistory: [],
 
-    inboundOrders: [
-      {
-        id: 'PO2026004', batchCode: 'BTH-2612-AZT-01', vendorId: 'VND-01', vendorName: 'Konveksi Berkah Textile',
-        sku: 'AZT-BLK-SM', productName: 'Aziza Tunik', variant: 'Hitam · SM', collection: 'Raya Collections 2027',
-        orderDate: '22 Des 2026', receivedDate: '30 Des 2026', isoDate: '2026-12-30',
-        poQty: 1000, receivedQty: 990, qcPassedQty: 965, qcRejectedQty: 25, shortageQty: 10, sellableQty: 965,
-        hppUnit: 150000, targetBin: 'A-01-02', status: 'Selesai Cek (Ada Selisih)', inspector: 'Dina Rahmawati',
-        defects: [
-          { category: 'Jahitan Lepas / Tidak Rapi', severity: 'Mayor', qty: 11, disposition: 'Retur & Tukar (Konveksi)', note: 'Bagian kerah & lengan kiri kurang terkunci', photoTag: 'FOTO_CACAT_041A.jpg' },
-          { category: 'Noda Minyak / Kain', severity: 'Minor', qty: 8, disposition: 'Gudang Masuk (Minor)', note: 'Noda titik tinta/minyak mesin di bagian depan bawah', photoTag: 'FOTO_CACAT_041B.jpg' },
-          { category: 'Kancing / Aksesori Hilang', severity: 'Minor', qty: 6, disposition: 'Gudang Masuk (Minor)', note: 'Kancing manset kurang 1 buah', photoTag: 'FOTO_CACAT_041C.jpg' }
-        ],
-        shortageNote: 'Konveksi mengonfirmasi 10 pcs tertinggal di tahap finishing, dikirim susulan 2 Jan 2027.'
-      },
-      {
-        id: 'PO2026003', batchCode: 'BTH-2612-ZKK-04', vendorId: 'VND-02', vendorName: 'CV Rapi Jahit Modest',
-        sku: 'ZKK-NVY-LXL', productName: 'Zea Koko', variant: 'Navy · LXL', collection: 'Menyapa Kembali',
-        orderDate: '19 Des 2026', receivedDate: '28 Des 2026', isoDate: '2026-12-28',
-        poQty: 600, receivedQty: 572, qcPassedQty: 528, qcRejectedQty: 44, shortageQty: 28, sellableQty: 528,
-        hppUnit: 132000, targetBin: 'B-02-01', status: 'Perlu Klaim Vendor', inspector: 'Budi Santoso',
-        defects: [
-          { category: 'Ukuran Tidak Sesuai Standar', severity: 'Mayor', qty: 26, disposition: 'Retur & Tukar (Konveksi)', note: 'Lingkar dada meleset -2.5cm dari standar LXL', photoTag: 'FOTO_CACAT_040A.jpg' },
-          { category: 'Warna Belang Antar Kain', severity: 'Mayor', qty: 18, disposition: 'Retur & Tukar (Konveksi)', note: 'Perbedaan lot warna antara saku dan badan', photoTag: 'FOTO_CACAT_040B.jpg' }
-        ],
-        shortageNote: 'Kekurangan 28 pcs karena kain habis — diajukan pemotongan tagihan.'
-      },
-      {
-        id: 'PO2026002', batchCode: 'BTH-2612-LND-02', vendorId: 'VND-03', vendorName: 'Atelier Sinar Garment',
-        sku: 'LND-SGE-SM', productName: 'Lana Dress', variant: 'Sage · SM', collection: 'Somewhere',
-        orderDate: '18 Des 2026', receivedDate: '27 Des 2026', isoDate: '2026-12-27',
-        poQty: 500, receivedQty: 500, qcPassedQty: 494, qcRejectedQty: 6, shortageQty: 0, sellableQty: 494,
-        hppUnit: 140000, targetBin: 'A-02-01', status: 'Selesai Cek Kualitas', inspector: 'Dina Rahmawati',
-        defects: [{ category: 'Resleting Seret', severity: 'Minor', qty: 6, disposition: 'Gudang Masuk (Minor)', note: 'Resleting belakang perlu ganti kepala zip', photoTag: 'FOTO_CACAT_039A.jpg' }],
-        shortageNote: 'Pengiriman lengkap 100% sesuai pesanan.'
-      },
-      {
-        id: 'PO2026001', batchCode: 'BTH-2612-SCF-09', vendorId: 'VND-04', vendorName: 'Sentra Scarf Nusantara',
-        sku: 'SCF-CRM-ALL', productName: 'Voal Daily Scarf', variant: 'Cream · All Size', collection: 'Hajj & Umrah',
-        orderDate: '15 Des 2026', receivedDate: '26 Des 2026', isoDate: '2026-12-26',
-        poQty: 800, receivedQty: 768, qcPassedQty: 720, qcRejectedQty: 48, shortageQty: 32, sellableQty: 720,
-        hppUnit: 42000, targetBin: 'C-01-01', status: 'Perlu Klaim Vendor', inspector: 'Siti Aisyah',
-        defects: [
-          { category: 'Potongan Laser Tepi Gosong', severity: 'Mayor', qty: 34, disposition: 'Retur & Tukar (Konveksi)', note: 'Pinggiran scarf terlalu panas meninggalkan garis coklat', photoTag: 'FOTO_CACAT_038A.jpg' },
-          { category: 'Benang Ketarik', severity: 'Minor', qty: 14, disposition: 'Gudang Masuk (Minor)', note: 'Serat voal ketarik di bagian tengah', photoTag: 'FOTO_CACAT_038B.jpg' }
-        ],
-        shortageNote: 'Kurang kirim 32 pcs (1 karton tertahan ekspedisi pemasok).'
-      },
-      {
-        id: 'PO2026005', batchCode: 'BTH-2612-RMT-05', vendorId: 'VND-05', vendorName: 'Konveksi Al-Falah',
-        sku: 'RMT-MCH-SM', productName: 'Ruma Tunik', variant: 'Mocha · SM', collection: 'Meraih',
-        orderDate: '30 Des 2026', receivedDate: '-', isoDate: '2026-12-30',
-        poQty: 400, receivedQty: 400, qcPassedQty: 400, qcRejectedQty: 0, shortageQty: 0, sellableQty: 400,
-        hppUnit: 110000, targetBin: 'B-01-01', status: 'Menunggu Barang Datang', inspector: '-',
-        defects: [],
-        shortageNote: 'Pesanan sudah dikirim ke konveksi — estimasi tiba 3 Jan 2027.'
-      }
-    ],
+    inboundOrders: [],
 
     inboundTrend: [
-      { month: 'JUL', po: 2600, passed: 2440 },
-      { month: 'AGU', po: 3100, passed: 2950 },
-      { month: 'SEP', po: 2850, passed: 2680 },
-      { month: 'OKT', po: 3450, passed: 3290 },
-      { month: 'NOV', po: 3900, passed: 3710 },
-      { month: 'DES', po: 3300, passed: 3107 }
+      { month: 'JUL', po: 0, passed: 0 },
+      { month: 'AGU', po: 0, passed: 0 },
+      { month: 'SEP', po: 0, passed: 0 },
+      { month: 'OKT', po: 0, passed: 0 },
+      { month: 'NOV', po: 0, passed: 0 },
+      { month: 'DES', po: 0, passed: 0 }
     ],
 
     // =====================================================================
-    // MENU 3 (B): BANYAK GUDANG & PAMERAN (MULTI-WAREHOUSE — 7 LOKASI)
+    // MENU 3 (B): BANYAK GUDANG & PAMERAN (MASTER 7 LOKASI TETAP ADA, ISI = 0)
     // =====================================================================
     warehouses: [
-      { id: 'WH-MAIN', name: 'Gudang Pusat (Main Warehouse)', category: 'Gudang Utama', fungsi: 'Gudang pusat penyimpanan & kirim online', address: 'Kawasan Gudang Kopo, Bandung', totalPcs: 8420, capacity: 12000, pic: 'Hendra Wijaya', sellable: true },
-      { id: 'WH-STR-BDG', name: 'Toko Bandung (Store Bandung)', category: 'Toko Utama', fungsi: 'Stok penjualan toko flagship Bandung', address: 'Jl. Cendana No. 10, Bandung Wetan', totalPcs: 1640, capacity: 2200, pic: 'Nadia Putri', sellable: true },
-      { id: 'WH-STR-OTH', name: 'Toko Cabang Lainnya', category: 'Toko Cabang', fungsi: 'Stok cabang retail Jakarta & Surabaya', address: 'FX Sudirman & Tunjungan', totalPcs: 1120, capacity: 1800, pic: 'Arif Rahman', sellable: true },
-      { id: 'WH-EVENT', name: 'Gudang Pameran (Event Warehouse)', category: 'Pameran & Bazar', fungsi: 'Stok khusus pameran dan bazar aktif', address: 'Trans Convention Center (7 Hari)', totalPcs: 635, capacity: 2500, pic: 'Raka Pratama', sellable: true },
-      { id: 'WH-RET', name: 'Area Barang Retur (Return Area)', category: 'Pemeriksaan', fungsi: 'Barang retur & tukar sedang diperiksa', address: 'Gudang Pusat — Zona Karantina 1', totalPcs: 84, capacity: 400, pic: 'Dina Rahmawati', sellable: false },
-      { id: 'WH-REJ', name: 'Area Barang Cacat (Reject Area)', category: 'Karantina Cacat', fungsi: 'Barang cacat hasil cek kualitas & event', address: 'Gudang Pusat — Zona Karantina 2', totalPcs: 141, capacity: 500, pic: 'Budi Santoso', sellable: false },
-      { id: 'WH-TRN', name: 'Dalam Perjalanan (Transit)', category: 'Sedang Dikirim', fungsi: 'Barang dalam perpindahan antar-gudang', address: 'Kurir Internal / Ekspedisi Cabang', totalPcs: 240, capacity: 1000, pic: 'Otomatis Sistem', sellable: false }
+      { id: 'WH-MAIN', name: 'Gudang Pusat (Main Warehouse)', category: 'Gudang Utama', fungsi: 'Gudang pusat penyimpanan & kirim online', address: 'Kawasan Gudang Kopo, Bandung', totalPcs: 0, capacity: 12000, pic: 'Hendra Wijaya', sellable: true },
+      { id: 'WH-STR-BDG', name: 'Toko Bandung (Store Bandung)', category: 'Toko Utama', fungsi: 'Stok penjualan toko flagship Bandung', address: 'Jl. Cendana No. 10, Bandung Wetan', totalPcs: 0, capacity: 2200, pic: 'Nadia Putri', sellable: true },
+      { id: 'WH-STR-OTH', name: 'Toko Cabang Lainnya', category: 'Toko Cabang', fungsi: 'Stok cabang retail Jakarta & Surabaya', address: 'FX Sudirman & Tunjungan', totalPcs: 0, capacity: 1800, pic: 'Arif Rahman', sellable: true },
+      { id: 'WH-EVENT', name: 'Gudang Pameran (Event Warehouse)', category: 'Pameran & Bazar', fungsi: 'Stok khusus pameran dan bazar aktif', address: 'Trans Convention Center (7 Hari)', totalPcs: 0, capacity: 2500, pic: 'Raka Pratama', sellable: true },
+      { id: 'WH-RET', name: 'Area Barang Retur (Return Area)', category: 'Pemeriksaan', fungsi: 'Barang retur & tukar sedang diperiksa', address: 'Gudang Pusat — Zona Karantina 1', totalPcs: 0, capacity: 400, pic: 'Dina Rahmawati', sellable: false },
+      { id: 'WH-REJ', name: 'Area Barang Cacat (Reject Area)', category: 'Karantina Cacat', fungsi: 'Barang cacat hasil cek kualitas & event', address: 'Gudang Pusat — Zona Karantina 2', totalPcs: 0, capacity: 500, pic: 'Budi Santoso', sellable: false },
+      { id: 'WH-TRN', name: 'Dalam Perjalanan (Transit)', category: 'Sedang Dikirim', fungsi: 'Barang dalam perpindahan antar-gudang', address: 'Kurir Internal / Ekspedisi Cabang', totalPcs: 0, capacity: 1000, pic: 'Otomatis Sistem', sellable: false }
     ],
 
     activeEvent: {
-      id: 'EVT-2026-BMFW',
-      name: 'Pameran Bandung Modest Fashion Week (7 Hari)',
-      duration: '7 Hari (23 – 29 Des 2026)',
+      id: 'EVT-2027-01',
+      name: 'Pameran / Bazar Aktif (7 Hari)',
+      duration: '7 Hari',
       location: 'Trans Convention Center, Bandung',
       pic: 'Raka Pratama (Penanggung Jawab Event)',
-      transferRef: 'TRF-2026-081',
-      sentQty: 2000,
-      soldQty: 1350,
-      damagedQty: 10,
-      actualReturnQty: 635,
-      missingBreakdown: [
-        { sku: 'AZT-BLK-SM', product: 'Aziza Tunik Hitam SM', missingQty: 2, hpp: 150000, lastLog: 'Shift Sore Hari ke-6 · Booth A2', pic: 'Raka Pratama' },
-        { sku: 'SCF-CRM-ALL', product: 'Voal Daily Scarf Cream', missingQty: 2, hpp: 42000, lastLog: 'Bongkar Muat Penutupan · Karton #04', pic: 'Bagas (Kru Pameran)' },
-        { sku: 'RMT-MCH-SM', product: 'Ruma Tunik Mocha SM', missingQty: 1, hpp: 110000, lastLog: 'Display Manekin · Hari ke-7', pic: 'Laras (Staf Booth)' }
-      ],
-      movementHistory: [
-        { time: '22 Des 19:30', action: 'Kirim stok dari Gudang Pusat ke Gudang Pameran', ref: 'TRF-2026-081', delta: '+2.000 pcs', actor: 'Hendra Wijaya → Raka Pratama', type: 'in' },
-        { time: '23–29 Des', action: 'Total terjual selama pameran (7 hari)', ref: 'POS-EVT-7D', delta: '-1.350 pcs', actor: 'Tim Kasir Pameran (4 Shift)', type: 'sale' },
-        { time: '29 Des 21:15', action: 'Pencatatan barang rusak display ke Area Cacat', ref: 'QC-EVT-010', delta: '-10 pcs', actor: 'Raka Pratama (Disetujui Tim QC)', type: 'damage' },
-        { time: '30 Des 09:40', action: 'Hitung fisik barang kembali di Gudang Pusat', ref: 'TRF-2026-090', delta: '635 / 640 pcs', actor: 'Dina Rahmawati (Penerima Gudang)', type: 'return' },
-        { time: '30 Des 10:05', action: 'Sistem mendeteksi selisih stok & mencatat tanggung jawab PIC', ref: 'AUD-EVT-005', delta: '-5 pcs SELISIH', actor: 'Sistem Rekonsiliasi Otomatis', type: 'variance' }
-      ]
+      transferRef: '-',
+      sentQty: 0,
+      soldQty: 0,
+      damagedQty: 0,
+      actualReturnQty: 0,
+      missingBreakdown: [],
+      movementHistory: []
     },
 
-    transfers: [
-      { id: 'TRF-2026-092', date: '31 Des · 08:10', fromWh: 'WH-MAIN', fromName: 'Gudang Pusat', toWh: 'WH-STR-BDG', toName: 'Toko Bandung', sku: 'AZT-BLK-SM', product: 'Aziza Tunik Hitam SM', sentQty: 150, receivedQty: null, senderPic: 'Hendra Wijaya', receiverPic: 'Nadia Putri', status: 'Dalam Perjalanan (Transit)', note: 'Isi ulang stok akhir pekan Toko Cendana' },
-      { id: 'TRF-2026-091', date: '30 Des · 15:45', fromWh: 'WH-MAIN', fromName: 'Gudang Pusat', toWh: 'WH-STR-OTH', toName: 'Toko Cabang Lainnya', sku: 'ZKK-NVY-LXL', product: 'Zea Koko Navy LXL', sentQty: 90, receivedQty: null, senderPic: 'Hendra Wijaya', receiverPic: 'Arif Rahman', status: 'Dalam Perjalanan (Transit)', note: 'Kirim kargo untuk cabang Jakarta' },
-      { id: 'TRF-2026-090', date: '30 Des · 09:40', fromWh: 'WH-EVENT', fromName: 'Gudang Pameran', toWh: 'WH-MAIN', toName: 'Gudang Pusat', sku: 'MULTI-PRODUK', product: 'Pengembalian Sisa Pameran 7 Hari', sentQty: 640, receivedQty: 635, senderPic: 'Raka Pratama', receiverPic: 'Dina Rahmawati', status: 'Diterima Selisih (-5)', note: 'Kurang 5 pcs saat bongkar — masuk audit pameran' },
-      { id: 'TRF-2026-088', date: '28 Des · 15:10', fromWh: 'WH-RET', fromName: 'Area Barang Retur', toWh: 'WH-MAIN', toName: 'Gudang Pusat', sku: 'LND-SGE-SM', product: 'Lana Dress Sage SM', sentQty: 24, receivedQty: 24, senderPic: 'Dina Rahmawati', receiverPic: 'Hendra Wijaya', status: 'Diterima Lengkap', note: 'Lolos pemeriksaan ulang retur tukar ukuran' }
-    ],
+    transfers: [],
 
     // =====================================================================
-    // MENU 4 (C): LOKASI RAK & KOTAK GUDANG (WAREHOUSE LOCATION MANAGEMENT)
+    // MENU 4 (C): LOKASI RAK & KOTAK (MASTER 15 ALAMAT TETAP ADA, ISI = 0)
     // =====================================================================
     bins: [
-      { id: 'A-01-02', zone: 'A', rack: '01', bin: '02', sku: 'AZT-BLK-SM', product: 'Aziza Tunik', color: 'Hitam', colorHex: '#18181B', size: 'SM', qty: 120, capacity: 150, batch: 'BTH-2612-AZT-01' },
-      { id: 'A-01-03', zone: 'A', rack: '01', bin: '03', sku: 'AZT-BLK-LXL', product: 'Aziza Tunik', color: 'Hitam', colorHex: '#18181B', size: 'LXL', qty: 90, capacity: 150, batch: 'BTH-2612-AZT-01' },
-      { id: 'B-03-01', zone: 'B', rack: '03', bin: '01', sku: 'AZT-CRM-SM', product: 'Aziza Tunik', color: 'Cream', colorHex: '#E8DCCB', size: 'SM', qty: 75, capacity: 150, batch: 'BTH-2612-AZT-01' },
-      { id: 'A-01-01', zone: 'A', rack: '01', bin: '01', sku: 'AZT-BLK-XXL', product: 'Aziza Tunik', color: 'Hitam', colorHex: '#18181B', size: 'XXL', qty: 65, capacity: 150, batch: 'BTH-2612-AZT-01' },
-      { id: 'A-01-04', zone: 'A', rack: '01', bin: '04', sku: 'AZT-CRM-LXL', product: 'Aziza Tunik', color: 'Cream', colorHex: '#E8DCCB', size: 'LXL', qty: 138, capacity: 150, batch: 'BTH-2612-AZT-01' },
-      { id: 'A-02-01', zone: 'A', rack: '02', bin: '01', sku: 'LND-SGE-SM', product: 'Lana Dress', color: 'Sage', colorHex: '#9CAF9C', size: 'SM', qty: 142, capacity: 150, batch: 'BTH-2612-LND-02' },
-      { id: 'A-02-02', zone: 'A', rack: '02', bin: '02', sku: 'LND-SGE-LXL', product: 'Lana Dress', color: 'Sage', colorHex: '#9CAF9C', size: 'LXL', qty: 84, capacity: 150, batch: 'BTH-2612-LND-02' },
+      { id: 'A-01-01', zone: 'A', rack: '01', bin: '01', sku: null, product: 'Kotak Kosong — Siap Diisi', color: '-', colorHex: '#E4E4E7', size: '-', qty: 0, capacity: 150, batch: '-' },
+      { id: 'A-01-02', zone: 'A', rack: '01', bin: '02', sku: null, product: 'Kotak Kosong — Siap Diisi', color: '-', colorHex: '#E4E4E7', size: '-', qty: 0, capacity: 150, batch: '-' },
+      { id: 'A-01-03', zone: 'A', rack: '01', bin: '03', sku: null, product: 'Kotak Kosong — Siap Diisi', color: '-', colorHex: '#E4E4E7', size: '-', qty: 0, capacity: 150, batch: '-' },
+      { id: 'A-01-04', zone: 'A', rack: '01', bin: '04', sku: null, product: 'Kotak Kosong — Siap Diisi', color: '-', colorHex: '#E4E4E7', size: '-', qty: 0, capacity: 150, batch: '-' },
+      { id: 'A-02-01', zone: 'A', rack: '02', bin: '01', sku: null, product: 'Kotak Kosong — Siap Diisi', color: '-', colorHex: '#E4E4E7', size: '-', qty: 0, capacity: 150, batch: '-' },
+      { id: 'A-02-02', zone: 'A', rack: '02', bin: '02', sku: null, product: 'Kotak Kosong — Siap Diisi', color: '-', colorHex: '#E4E4E7', size: '-', qty: 0, capacity: 150, batch: '-' },
       { id: 'A-02-03', zone: 'A', rack: '02', bin: '03', sku: null, product: 'Kotak Kosong — Siap Diisi', color: '-', colorHex: '#E4E4E7', size: '-', qty: 0, capacity: 150, batch: '-' },
-      { id: 'B-01-01', zone: 'B', rack: '01', bin: '01', sku: 'RMT-MCH-SM', product: 'Ruma Tunik', color: 'Mocha', colorHex: '#9C7B63', size: 'SM', qty: 110, capacity: 150, batch: 'BTH-2612-RMT-03' },
-      { id: 'B-01-02', zone: 'B', rack: '01', bin: '02', sku: 'RMT-MCH-LXL', product: 'Ruma Tunik', color: 'Mocha', colorHex: '#9C7B63', size: 'LXL', qty: 132, capacity: 150, batch: 'BTH-2612-RMT-03' },
-      { id: 'B-02-01', zone: 'B', rack: '02', bin: '01', sku: 'ZKK-NVY-LXL', product: 'Zea Koko', color: 'Navy', colorHex: '#1E3A5F', size: 'LXL', qty: 128, capacity: 150, batch: 'BTH-2612-ZKK-04' },
-      { id: 'B-02-02', zone: 'B', rack: '02', bin: '02', sku: 'FRK-WHT-SM', product: 'Fara Koko', color: 'Putih Tulang', colorHex: '#F3F1EA', size: 'SM', qty: 58, capacity: 150, batch: 'BTH-2612-FRK-01' },
+      { id: 'B-01-01', zone: 'B', rack: '01', bin: '01', sku: null, product: 'Kotak Kosong — Siap Diisi', color: '-', colorHex: '#E4E4E7', size: '-', qty: 0, capacity: 150, batch: '-' },
+      { id: 'B-01-02', zone: 'B', rack: '01', bin: '02', sku: null, product: 'Kotak Kosong — Siap Diisi', color: '-', colorHex: '#E4E4E7', size: '-', qty: 0, capacity: 150, batch: '-' },
+      { id: 'B-02-01', zone: 'B', rack: '02', bin: '01', sku: null, product: 'Kotak Kosong — Siap Diisi', color: '-', colorHex: '#E4E4E7', size: '-', qty: 0, capacity: 150, batch: '-' },
+      { id: 'B-02-02', zone: 'B', rack: '02', bin: '02', sku: null, product: 'Kotak Kosong — Siap Diisi', color: '-', colorHex: '#E4E4E7', size: '-', qty: 0, capacity: 150, batch: '-' },
+      { id: 'B-03-01', zone: 'B', rack: '03', bin: '01', sku: null, product: 'Kotak Kosong — Siap Diisi', color: '-', colorHex: '#E4E4E7', size: '-', qty: 0, capacity: 150, batch: '-' },
       { id: 'B-03-02', zone: 'B', rack: '03', bin: '02', sku: null, product: 'Kotak Kosong — Siap Diisi', color: '-', colorHex: '#E4E4E7', size: '-', qty: 0, capacity: 150, batch: '-' },
-      { id: 'C-01-01', zone: 'C', rack: '01', bin: '01', sku: 'SCF-CRM-ALL', product: 'Voal Daily Scarf', color: 'Cream', colorHex: '#E8DCCB', size: 'All Size', qty: 240, capacity: 300, batch: 'BTH-2612-SCF-09' },
-      { id: 'C-01-02', zone: 'C', rack: '01', bin: '02', sku: 'PRY-SGE-ALL', product: 'Safiya Praying Set', color: 'Sage', colorHex: '#9CAF9C', size: 'All Size', qty: 105, capacity: 150, batch: 'BTH-2612-PRY-02' }
+      { id: 'C-01-01', zone: 'C', rack: '01', bin: '01', sku: null, product: 'Kotak Kosong — Siap Diisi', color: '-', colorHex: '#E4E4E7', size: '-', qty: 0, capacity: 300, batch: '-' },
+      { id: 'C-01-02', zone: 'C', rack: '01', bin: '02', sku: null, product: 'Kotak Kosong — Siap Diisi', color: '-', colorHex: '#E4E4E7', size: '-', qty: 0, capacity: 150, batch: '-' }
     ],
 
     // =====================================================================
-    // MENU 5 (D): AMBIL BARANG, KEMAS & KIRIM (9 LANGKAH + PRODUKTIVITAS STAF)
+    // MENU 5 (D): AMBIL BARANG, KEMAS & KIRIM (KOSONG DARI 0)
     // =====================================================================
-    fulfillmentTasks: [
-      {
-        id: 'FLF-001', orderId: 'MV-2612-001', channel: 'Shopee', customer: 'Siti Nurhaliza',
-        sku: 'AZT-BLK-SM', product: 'Aziza Tunik', color: 'Hitam', size: 'SM', qty: 1,
-        zone: 'A', rack: '01', bin: '02', locationCode: 'A-01-02',
-        courier: 'SPX Express', awb: 'SPX-MV-991001',
-        stage: 'picking', // picking -> packing -> shipping -> shipped
-        pickerName: 'Rizky Pratama', packerName: 'Siti Aisyah', pickedAt: null, packedAt: null, shippedAt: null
-      },
-      {
-        id: 'FLF-002', orderId: 'MV-2612-002', channel: 'TikTok Shop', customer: 'Rani Kusuma',
-        sku: 'RMT-MCH-SM', product: 'Ruma Tunik', color: 'Mocha', size: 'SM', qty: 1,
-        zone: 'B', rack: '01', bin: '01', locationCode: 'B-01-01',
-        courier: 'J&T Express', awb: 'JNT-MV-774202',
-        stage: 'picking',
-        pickerName: 'Rizky Pratama', packerName: 'Putri Ayu', pickedAt: null, packedAt: null, shippedAt: null
-      },
-      {
-        id: 'FLF-003', orderId: 'MV-2612-003', channel: 'Website Mistyvori', customer: 'Aulia Putri',
-        sku: 'LND-SGE-SM', product: 'Lana Dress', color: 'Sage', size: 'SM', qty: 1,
-        zone: 'A', rack: '02', bin: '01', locationCode: 'A-02-01',
-        courier: 'JNE Reguler', awb: 'JNE-MV-8841201',
-        stage: 'packing',
-        pickerName: 'Andi Saputra', packerName: 'Siti Aisyah', pickedAt: '08:12 WIB', packedAt: null, shippedAt: null
-      },
-      {
-        id: 'FLF-004', orderId: 'MV-2612-004', channel: 'WhatsApp', customer: 'Fajar Nugroho',
-        sku: 'ZKK-NVY-LXL', product: 'Zea Koko', color: 'Navy', size: 'LXL', qty: 2,
-        zone: 'B', rack: '02', bin: '01', locationCode: 'B-02-01',
-        courier: 'SiCepat', awb: 'SCP-MV-553004',
-        stage: 'shipping',
-        pickerName: 'Andi Saputra', packerName: 'Putri Ayu', pickedAt: '07:50 WIB', packedAt: '08:05 WIB', shippedAt: null
-      }
-    ],
+    fulfillmentTasks: [],
 
     staffProductivity: [
-      { id: 'STF-01', name: 'Rizky Pratama', role: 'Pengambil Barang (Picker)', completedToday: 42, avgMinutes: 2.1, scanAccuracy: 99.5, errorsBlocked: 1 },
-      { id: 'STF-02', name: 'Andi Saputra', role: 'Pengambil Barang (Picker)', completedToday: 38, avgMinutes: 2.4, scanAccuracy: 98.8, errorsBlocked: 2 },
-      { id: 'STF-03', name: 'Siti Aisyah', role: 'Pengecek & Pengemas (Packer)', completedToday: 45, avgMinutes: 1.9, scanAccuracy: 100.0, errorsBlocked: 3 },
-      { id: 'STF-04', name: 'Putri Ayu', role: 'Pengecek & Pengemas (Packer)', completedToday: 39, avgMinutes: 2.2, scanAccuracy: 99.4, errorsBlocked: 1 }
+      { id: 'STF-01', name: 'Rizky Pratama', role: 'Pengambil Barang (Picker)', completedToday: 0, avgMinutes: 0, scanAccuracy: 100.0, errorsBlocked: 0 },
+      { id: 'STF-02', name: 'Andi Saputra', role: 'Pengambil Barang (Picker)', completedToday: 0, avgMinutes: 0, scanAccuracy: 100.0, errorsBlocked: 0 },
+      { id: 'STF-03', name: 'Siti Aisyah', role: 'Pengecek & Pengemas (Packer)', completedToday: 0, avgMinutes: 0, scanAccuracy: 100.0, errorsBlocked: 0 },
+      { id: 'STF-04', name: 'Putri Ayu', role: 'Pengecek & Pengemas (Packer)', completedToday: 0, avgMinutes: 0, scanAccuracy: 100.0, errorsBlocked: 0 }
     ],
 
     // =====================================================================
-    // MENU 6 (E): RETUR & PENUKARAN PRODUK (ATURAN KHUSUS MISTYVORI)
+    // MENU 6 (E): RETUR & PENUKARAN (MASTER ATURAN TETAP ADA, DATA = KOSONG)
     // =====================================================================
     exchangeChannelRules: [
       { channel: 'Website Mistyvori', maxDays: 2, feeSize: 25000, feeColor: 30000, feeModel: 35000, requireVideo: true, note: 'Aturan resmi halaman produk Mistyvori (maks. 2 hari)' },
@@ -286,74 +137,14 @@ window.MistyvoriData = (function () {
       { channel: 'Toko Fisik (Bandung)', maxDays: 3, feeSize: 0, feeColor: 0, feeModel: 15000, requireVideo: false, note: 'Tukar langsung bawa struk & hangtag utuh di toko' }
     ],
 
-    exchanges: [
-      {
-        id: 'EXG-2612-01', orderId: 'MV-2612-006', channel: 'Website Mistyvori', customer: 'Nisa Rahman',
-        receivedDate: '2026-12-30', requestDate: '2026-12-31', daysElapsed: 1, validWindow: true,
-        type: 'Penukaran Ukuran', qty: 1, serviceFee: 25000,
-        origSku: 'ZKK-NVY-LXL', origProduct: 'Zea Koko (Navy · LXL)', origPrice: 264000,
-        newSku: 'ZKK-NVY-SM', newProduct: 'Zea Koko (Navy · SM)', newPrice: 264000, priceDiff: 0,
-        totalCustomerPay: 25000,
-        videoProof: 'unboxing_nisa_zeakoko.mp4', photoProof: 'hangtag_utuh_01.jpg',
-        replacementReserved: true,
-        stage: 'Menunggu Pemeriksaan Barang Kembali', // Menunggu Pemeriksaan Barang Kembali -> Siap Kirim Ulang -> Selesai & Tercatat Pembukuan
-        accountingSynced: false,
-        reshipAwb: ''
-      },
-      {
-        id: 'EXG-2612-02', orderId: 'MV-2612-005', channel: 'Shopee', customer: 'Dina Mardiana',
-        receivedDate: '2026-12-29', requestDate: '2026-12-31', daysElapsed: 2, validWindow: true,
-        type: 'Penukaran Warna', qty: 1, serviceFee: 30000,
-        origSku: 'AZT-BLK-LXL', origProduct: 'Aziza Tunik (Hitam · LXL)', origPrice: 414000,
-        newSku: 'AZT-CRM-SM', newProduct: 'Aziza Tunik (Cream · SM)', newPrice: 414000, priceDiff: 0,
-        totalCustomerPay: 30000,
-        videoProof: 'video_unbox_dina.mp4', photoProof: 'paket_segel_02.jpg',
-        replacementReserved: true,
-        stage: 'Siap Kirim Ulang',
-        accountingSynced: false,
-        reshipAwb: ''
-      },
-      {
-        id: 'EXG-2612-03', orderId: 'MV-2612-003', channel: 'WhatsApp', customer: 'Tari Handayani',
-        receivedDate: '2026-12-28', requestDate: '2026-12-29', daysElapsed: 1, validWindow: true,
-        type: 'Penukaran Model', qty: 1, serviceFee: 35000,
-        origSku: 'RMT-MCH-SM', origProduct: 'Ruma Tunik (Mocha · SM)', origPrice: 294000,
-        newSku: 'AZT-BLK-SM', newProduct: 'Aziza Tunik (Hitam · SM)', newPrice: 414000, priceDiff: 120000,
-        totalCustomerPay: 155000,
-        videoProof: 'unboxing_tari_wa.mp4', photoProof: 'nota_wa_03.jpg',
-        replacementReserved: false,
-        stage: 'Selesai & Tercatat Pembukuan',
-        accountingSynced: true,
-        reshipAwb: 'JNE-RESHIP-99812'
-      }
-    ],
+    exchanges: [],
 
     // =====================================================================
-    // MENU 7 (F): ANALISIS KESEHATAN STOK & MODAL (INVENTORY INTELLIGENCE)
-    // EXACT PROMPT SIMULATION: Aziza 500×150k=75jt(30h), Ruma 800×110k=88jt(90h), Lana 600×140k=84jt(180h) = 1.900 pcs / Rp247 jt
+    // MENU 7 (F): ANALISIS KESEHATAN STOK & MODAL (MULAI DARI 0)
     // =====================================================================
-    inventoryAgingCore: [
-      {
-        id: 'INV-01', product: 'Aziza Tunik', collection: 'Raya Collections', stock: 500, hpp: 150000, ageDays: 30,
-        velocity: 'Cepat Laku (Fast Moving)', sellThrough: 78, daysOfInventory: 24, reorderPoint: 300,
-        recommendation: 'Pesan Ulang Produksi (Stok mendekati batas aman 24 hari)'
-      },
-      {
-        id: 'INV-02', product: 'Ruma Tunik', collection: 'Meraih', stock: 800, hpp: 110000, ageDays: 90,
-        velocity: 'Lambat Terjual (Slow Moving)', sellThrough: 34, daysOfInventory: 112, reorderPoint: 150,
-        recommendation: 'Buat Paket Bundling / Diskon 15% & Redistribusi ke Pameran'
-      },
-      {
-        id: 'INV-03', product: 'Lana Dress', collection: 'Somewhere (Koleksi Lama)', stock: 600, hpp: 140000, ageDays: 180,
-        velocity: 'Stok Tidak Bergerak (Dead Stock)', sellThrough: 12, daysOfInventory: 260, reorderPoint: 0,
-        recommendation: 'Cuci Gudang (Clearance Sale 35–40%) untuk cairkan Rp84 jt modal'
-      }
-    ],
+    inventoryAgingCore: [],
 
-    stockActionPlans: [
-      { id: 'ACT-01', product: 'Lana Dress', actionType: 'Cuci Gudang (Clearance Sale)', targetQty: 600, note: 'Diskon 35% di Live TikTok & Bazar Akhir Tahun untuk mencairkan modal Rp84 juta', pic: 'Tim Marketing & Event', status: 'Sedang Berjalan' },
-      { id: 'ACT-02', product: 'Ruma Tunik', actionType: 'Paket Bundling dengan Scarf', targetQty: 400, note: 'Bundling Ruma Tunik + Voal Scarf hemat Rp45.000', pic: 'Admin Shopee & Website', status: 'Direncanakan' }
-    ],
+    stockActionPlans: [],
 
     // =====================================================================
     // GELOMBANG 1: PRODUK & MATRIKS SKU, SINKRON STOK, 9 KANAL, KASIR POS
@@ -406,52 +197,46 @@ window.MistyvoriData = (function () {
     ],
 
     // =====================================================================
-    // TAB BARU: STOCK OPNAME (DI DALAM GUDANG & EVENT)
+    // TAB BARU: STOCK OPNAME (DI DALAM GUDANG & EVENT — MULAI DARI 0)
     // =====================================================================
     opnameSession: {
-      id: 'OPN-2612-01',
+      id: 'OPN-2701-01',
       location: 'Gudang Pusat',
-      date: '31 Des 2026',
-      items: [
-        { sku: 'AZT-BLK-SM', product: 'Aziza Tunik (Hitam · SM)', bin: 'A-01-02', systemQty: 120, physicalQty: 120, status: 'Sesuai' },
-        { sku: 'AZT-BLK-LXL', product: 'Aziza Tunik (Hitam · LXL)', bin: 'A-01-03', systemQty: 90, physicalQty: 87, status: 'Selisih' },
-        { sku: 'AZT-CRM-SM', product: 'Aziza Tunik (Cream · SM)', bin: 'B-03-01', systemQty: 75, physicalQty: 75, status: 'Sesuai' },
-        { sku: 'RMT-MCH-SM', product: 'Ruma Tunik (Mocha · SM)', bin: 'B-01-01', systemQty: 110, physicalQty: 112, status: 'Selisih' },
-        { sku: 'ZKK-NVY-LXL', product: 'Zea Koko (Navy · LXL)', bin: 'B-02-01', systemQty: 128, physicalQty: 128, status: 'Sesuai' }
-      ]
+      date: '01 Jan 2027',
+      items: []
     },
 
     // =====================================================================
-    // TAB BARU: ANALITIK JUAL (DI DALAM DASHBOARD)
+    // TAB BARU: ANALITIK JUAL (DI DALAM DASHBOARD — MULAI DARI 0)
     // =====================================================================
     salesAnalytics: {
-      aov: 318500,
-      cancelRate: 3.1,
-      returnRate: 2.4,
-      topChannel: 'Shopee',
+      aov: 0,
+      cancelRate: 0,
+      returnRate: 0,
+      topChannel: '-',
       revenueByChannel: [
-        { name: 'Shopee', revenue: 1200000000, pct: 40 },
-        { name: 'TikTok Shop', revenue: 900000000, pct: 30 },
-        { name: 'Toko & Event', revenue: 500000000, pct: 17 },
-        { name: 'Website', revenue: 400000000, pct: 13 }
+        { name: 'Shopee', revenue: 0, pct: 0 },
+        { name: 'TikTok Shop', revenue: 0, pct: 0 },
+        { name: 'Toko & Event', revenue: 0, pct: 0 },
+        { name: 'Website', revenue: 0, pct: 0 }
       ],
       popularColors: [
-        { label: 'Hitam', pct: 38, hex: '#18181B' },
-        { label: 'Cream', pct: 27, hex: '#E8DCCB' },
-        { label: 'Sage', pct: 19, hex: '#9CAF9C' },
-        { label: 'Mocha', pct: 16, hex: '#9C7B63' }
+        { label: 'Hitam', pct: 0, hex: '#18181B' },
+        { label: 'Cream', pct: 0, hex: '#E8DCCB' },
+        { label: 'Sage', pct: 0, hex: '#9CAF9C' },
+        { label: 'Mocha', pct: 0, hex: '#9C7B63' }
       ],
       popularSizes: [
-        { label: 'SM', pct: 46 },
-        { label: 'LXL', pct: 39 },
-        { label: 'XXL', pct: 15 }
+        { label: 'SM', pct: 0 },
+        { label: 'LXL', pct: 0 },
+        { label: 'XXL', pct: 0 }
       ],
       collectionPerf: [
-        { name: 'Raya Collections', sold: 3420, revenue: 1320000000, stockLeft: 620 },
-        { name: 'Menyapa Kembali', sold: 2150, revenue: 640000000, stockLeft: 480 },
-        { name: 'Hajj & Umrah', sold: 1980, revenue: 460000000, stockLeft: 510 },
-        { name: 'Meraih', sold: 1120, revenue: 330000000, stockLeft: 800 },
-        { name: 'Somewhere', sold: 750, revenue: 250000000, stockLeft: 600 }
+        { name: 'Raya Collections', sold: 0, revenue: 0, stockLeft: 0 },
+        { name: 'Menyapa Kembali', sold: 0, revenue: 0, stockLeft: 0 },
+        { name: 'Hajj & Umrah', sold: 0, revenue: 0, stockLeft: 0 },
+        { name: 'Meraih', sold: 0, revenue: 0, stockLeft: 0 },
+        { name: 'Somewhere', sold: 0, revenue: 0, stockLeft: 0 }
       ]
     }
   };

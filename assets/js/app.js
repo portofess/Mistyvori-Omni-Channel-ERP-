@@ -4,7 +4,7 @@
    ========================================================================== */
 
 window.MistyvoriApp = (function () {
-  const STORAGE_KEY = 'mistyvori_retail_v2_state';
+  const STORAGE_KEY = 'mistyvori_retail_v3_clean_state';
   const ROLE_KEY = 'mistyvori_active_role_v1';
   const COLLAPSE_KEY = 'mistyvori_sidebar_collapsed_v1';
 
@@ -16,7 +16,7 @@ window.MistyvoriApp = (function () {
     subTab: 'process',
     searchQuery: '',
     selectedOrderIds: [],
-    selectedBarcodePoId: 'PO2026004',
+    selectedBarcodePoId: null,
     selectedInboundPoId: null,
     inboundTableSearch: '',
     inboundStatusFilter: 'ALL',
@@ -783,6 +783,8 @@ window.MistyvoriApp = (function () {
     const oldRej = wasPending ? 0 : o.qcRejectedQty;
     const oldShort = wasPending ? 0 : o.shortageQty;
     const oldRec = wasPending ? 0 : o.receivedQty;
+    const oldMinor = wasPending ? 0 : (o.defects || []).filter(d => d.severity !== 'Mayor').reduce((s, d) => s + (d.qty || 0), 0);
+    const oldMayor = wasPending ? 0 : (o.defects || []).filter(d => d.severity === 'Mayor').reduce((s, d) => s + (d.qty || 0), 0);
 
     const pass = Math.max(0, receivedQty - rejectedQty);
     const short = Math.max(0, o.poQty - receivedQty);
@@ -819,10 +821,52 @@ window.MistyvoriApp = (function () {
 
     const mainWh = state.warehouses.find(w => w.id === 'WH-MAIN');
     const rejWh = state.warehouses.find(w => w.id === 'WH-REJ');
-    if (mainWh) mainWh.totalPcs += (pass - oldPass);
-    if (rejWh) rejWh.totalPcs += (rejectedQty - oldRej);
+    const retWh = state.warehouses.find(w => w.id === 'WH-RET');
+    const newMinor = sev === 'Minor' ? rejectedQty : 0;
+    const newMayor = sev === 'Mayor' ? rejectedQty : 0;
+
+    if (mainWh) mainWh.totalPcs = Math.max(0, mainWh.totalPcs + (pass - oldPass));
+    if (rejWh) rejWh.totalPcs = Math.max(0, rejWh.totalPcs + (newMinor - oldMinor));
+    if (retWh) retWh.totalPcs = Math.max(0, retWh.totalPcs + (newMayor - oldMayor));
+
+    // Sinkron otomatis ke Lokasi Rak (targetBin) agar terlihat langsung di menu Lokasi Rak
+    const bin = state.bins.find(b => b.id === o.targetBin);
+    if (bin) {
+      bin.sku = cat.sku;
+      bin.product = cat.name;
+      bin.color = cat.color;
+      bin.size = cat.size;
+      bin.batch = o.batchCode;
+      bin.qty = Math.max(0, bin.qty + (pass - oldPass));
+    }
+
     const skuItem = state.skuList.find(s => s.sku === o.sku);
-    if (skuItem) skuItem.stock += (pass - oldPass);
+    if (skuItem) {
+      skuItem.stock = Math.max(0, skuItem.stock + (pass - oldPass));
+      skuItem.bin = o.targetBin;
+      if (wasPending && pass > 0) skuItem.history.unshift(`+${pass} Masuk QC ${o.id}`);
+    }
+
+    // Sinkron otomatis ke Analisis Stok (Modal Tertahan) & Grafik Tren Dashboard
+    const passDelta = pass - oldPass;
+    if (passDelta !== 0) {
+      let inv = state.inventoryAgingCore.find(x => x.product === cat.name);
+      if (!inv && passDelta > 0) {
+        state.inventoryAgingCore.push({
+          id: 'INV-' + String(state.inventoryAgingCore.length + 1).padStart(2, '0'),
+          product: cat.name, collection: o.collection || 'Raya Collections', stock: passDelta, hpp: cat.hpp, ageDays: 1,
+          velocity: 'Baru Masuk (Aktif)', sellThrough: 0, daysOfInventory: 30, reorderPoint: 100,
+          recommendation: 'Stok baru lolos QC — siap dijual lintas kanal'
+        });
+      } else if (inv) {
+        inv.stock = Math.max(0, inv.stock + passDelta);
+      }
+    }
+    if (state.inboundTrend && state.inboundTrend.length > 0) {
+      const lastM = state.inboundTrend[state.inboundTrend.length - 1];
+      if (wasPending) lastM.po += o.poQty;
+      lastM.passed = Math.max(0, lastM.passed + passDelta);
+    }
 
     if (vendor) {
       if (wasPending) vendor.totalPO += o.poQty;
@@ -835,7 +879,7 @@ window.MistyvoriApp = (function () {
     ui.selectedInboundPoId = o.id;
     saveState(); closeModal(); updateNavigationUI(); renderWorkspace();
     showToast(wasPending
-      ? `QC ${o.id} tersimpan (${o.receivedDate}): ${fmt(pass)} pcs siap jual masuk stok!`
+      ? `QC ${o.id} tersimpan (${o.receivedDate}): ${fmt(pass)} pcs Finish Good masuk Rak ${o.targetBin} & Gudang!`
       : `Edit QC ${o.id} tersimpan & dicatat ke Riwayat.`);
   }
 
@@ -946,7 +990,20 @@ window.MistyvoriApp = (function () {
   function changeDefectSeverity(poId, defectIdx, severity) {
     const o = state.inboundOrders.find(x => x.id === poId);
     if (!o || !o.defects || !o.defects[defectIdx]) return;
+    const prevSev = o.defects[defectIdx].severity === 'Mayor' ? 'Mayor' : 'Minor';
     const sev = severity === 'Mayor' ? 'Mayor' : 'Minor';
+    const qty = Number(o.defects[defectIdx].qty) || 0;
+    if (prevSev !== sev) {
+      const rejWh = state.warehouses.find(w => w.id === 'WH-REJ');
+      const retWh = state.warehouses.find(w => w.id === 'WH-RET');
+      if (sev === 'Mayor') {
+        if (rejWh) rejWh.totalPcs = Math.max(0, rejWh.totalPcs - qty);
+        if (retWh) retWh.totalPcs += qty;
+      } else {
+        if (retWh) retWh.totalPcs = Math.max(0, retWh.totalPcs - qty);
+        if (rejWh) rejWh.totalPcs += qty;
+      }
+    }
     o.defects[defectIdx].severity = sev;
     o.defects[defectIdx].disposition = sev === 'Mayor' ? 'Retur & Tukar (Konveksi)' : 'Gudang Masuk (Minor)';
     saveState(); renderWorkspace();
@@ -1554,12 +1611,21 @@ window.MistyvoriApp = (function () {
   function startNewOpname(e) {
     e.preventDefault();
     const fd = new FormData(e.target);
-    state.opnameSession.id = `OPN-2612-0${Math.floor(2 + Math.random() * 8)}`;
+    state.opnameSession.id = `OPN-2701-0${Math.floor(1 + Math.random() * 9)}`;
     state.opnameSession.location = fd.get('location');
     state.opnameSession.date = fd.get('date');
+    const filledBins = state.bins.filter(b => b.sku && b.qty > 0);
+    state.opnameSession.items = filledBins.map(b => ({
+      sku: b.sku,
+      product: `${b.product} (${b.color} · ${b.size})`,
+      bin: b.id,
+      systemQty: b.qty,
+      physicalQty: b.qty,
+      status: 'Sesuai'
+    }));
     ui.openPanels[`${ui.activeMenu}:${ui.subTab}:0`] = false;
     saveState(); renderWorkspace();
-    showToast(`Sesi ${state.opnameSession.id} di ${state.opnameSession.location} dimulai.`);
+    showToast(`Sesi ${state.opnameSession.id} di ${state.opnameSession.location} dimulai (${state.opnameSession.items.length} item dari rak).`);
   }
 
   function updateOpnameQty(idx, val) {
@@ -1587,12 +1653,13 @@ window.MistyvoriApp = (function () {
     const ev = state.activeEvent;
     const evDiff = (ev.sentQty - ev.soldQty - ev.damagedQty) - ev.actualReturnQty;
     const slaUrgent = state.orders.filter(o => o.slaHoursLeft > 0 && o.slaHoursLeft <= 4 && o.status === 'Pesanan Baru').length;
+    const slowCap = state.inventoryAgingCore.filter(x => x.ageDays >= 90).reduce((s, x) => s + (x.stock * x.hpp), 0);
     openModal(`
       <div class="modal-head"><h3 class="card-title">Peringatan Penting Hari Ini</h3><button type="button" class="icon-btn-sm" onclick="window.MistyvoriApp.closeModal()">${ico('x', 15)}</button></div>
       <div style="display:flex;flex-direction:column;gap:10px">
         <div class="sim-tile is-red flex-between"><div><div class="text-bold">${slaUrgent} Pesanan Mendekati Batas Kirim (&le; 4 jam)</div><div style="font-size:11.5px">Segera proses &amp; cetak resi agar tidak batal otomatis</div></div><button type="button" class="btn btn-xs btn-outline" onclick="window.MistyvoriApp.closeModal();window.MistyvoriApp.switchMenu('orders','shipping')">Cek</button></div>
         <div class="sim-tile is-red flex-between"><div><div class="text-bold">Selisih Stok Pameran 7 Hari (${evDiff} pcs)</div><div style="font-size:11.5px">Penanggung Jawab: ${esc(ev.pic)}</div></div><button type="button" class="btn btn-xs btn-outline" onclick="window.MistyvoriApp.closeModal();window.MistyvoriApp.switchMenu('multiwh','event')">Audit</button></div>
-        <div class="sim-tile is-amber flex-between"><div><div class="text-bold">Modal Tertahan di Stok Lama: Rp172 Juta</div><div style="font-size:11.5px">Ruma Tunik (90 hari) &amp; Lana Dress (180 hari)</div></div><button type="button" class="btn btn-xs btn-outline" onclick="window.MistyvoriApp.closeModal();window.MistyvoriApp.switchMenu('intelligence','capital')">Analisis</button></div>
+        <div class="sim-tile is-amber flex-between"><div><div class="text-bold">Modal Tertahan di Stok Lama (&ge; 90 Hari): ${fmtRp(slowCap)}</div><div style="font-size:11.5px">Cek umur persediaan di Analisis Stok</div></div><button type="button" class="btn btn-xs btn-outline" onclick="window.MistyvoriApp.closeModal();window.MistyvoriApp.switchMenu('intelligence','capital')">Analisis</button></div>
       </div>
     `, true);
   }

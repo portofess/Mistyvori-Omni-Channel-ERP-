@@ -88,14 +88,15 @@ window.MistyvoriCharts = (function () {
     const padB = 30;
     const chartW = W - padL - padR;
     const chartH = H - padT - padB;
-    const maxVal = 4500;
-    const minVal = 1500;
+    const peak = Math.max(500, ...trend.map(d => Math.max(d.po || 0, d.passed || 0)));
+    const maxVal = Math.ceil(peak / 500) * 500;
+    const minVal = 0;
 
-    const getX = i => padL + (i / (trend.length - 1)) * chartW;
-    const getY = v => padT + chartH - ((v - minVal) / (maxVal - minVal)) * chartH;
+    const getX = i => padL + (i / Math.max(1, trend.length - 1)) * chartW;
+    const getY = v => padT + chartH - ((v - minVal) / Math.max(1, maxVal - minVal)) * chartH;
 
-    const upperPts = trend.map((d, i) => [getX(i), getY(d.po)]);
-    const lowerPts = trend.map((d, i) => [getX(i), getY(d.passed)]);
+    const upperPts = trend.map((d, i) => [getX(i), getY(d.po || 0)]);
+    const lowerPts = trend.map((d, i) => [getX(i), getY(d.passed || 0)]);
 
     const upperLine = upperPts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
     const lowerLine = lowerPts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
@@ -104,20 +105,23 @@ window.MistyvoriCharts = (function () {
     // Area under passed curve (very light soft coral hatch)
     const lowerFill = lowerLine + ` L ${getX(trend.length - 1).toFixed(1)} ${(padT + chartH).toFixed(1)} L ${getX(0).toFixed(1)} ${(padT + chartH).toFixed(1)} Z`;
 
-    const yTicks = [1500, 2500, 3500, 4500];
+    const yTicks = [0, Math.round(maxVal * 0.33), Math.round(maxVal * 0.66), maxVal];
     const grid = yTicks.map(t => {
       const y = getY(t);
+      const lbl = t >= 1000 ? `${(t / 1000).toFixed(1)}k` : String(t);
       return `
         <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#F0F0F2" stroke-width="1" />
-        <text x="${padL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="#A1A1AA" font-size="10" class="num">${(t / 1000).toFixed(1)}k</text>
+        <text x="${padL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="#A1A1AA" font-size="10" class="num">${lbl}</text>
       `;
     }).join('');
 
-    const activeIdx = 4; // NOV peak or active highlight
+    const activeIdx = trend.length - 1;
     const ax = getX(activeIdx);
-    const ayTop = getY(trend[activeIdx].po) - 6;
+    const activePo = trend[activeIdx].po || 0;
+    const activePassed = trend[activeIdx].passed || 0;
+    const ayTop = Math.min(padT + chartH - 28, getY(activePo) - 6);
     const ayBot = padT + chartH - 4;
-    const passPct = ((trend[activeIdx].passed / trend[activeIdx].po) * 100).toFixed(1);
+    const passPct = activePo > 0 ? ((activePassed / activePo) * 100).toFixed(1) : '0.0';
 
     const dots = trend.map((d, i) => `
       <circle cx="${getX(i).toFixed(1)}" cy="${getY(d.po).toFixed(1)}" r="2.8" fill="#F45D2F" />
@@ -137,7 +141,7 @@ window.MistyvoriCharts = (function () {
         <rect x="${(ax - 11).toFixed(1)}" y="${ayTop.toFixed(1)}" width="22" height="${Math.max(24, ayBot - ayTop).toFixed(1)}" rx="11" fill="rgba(244,93,47,0.24)" stroke="#F45D2F" stroke-width="1.6" />
 
         <!-- Obsidian Floating Tooltip Pill -->
-        <g transform="translate(${(ax + 16).toFixed(1)}, ${(ayTop + 14).toFixed(1)})">
+        <g transform="translate(${(activeIdx === trend.length - 1 ? ax - 74 : ax + 16).toFixed(1)}, ${(ayTop + 2).toFixed(1)})">
           <rect x="0" y="0" width="60" height="24" rx="7" fill="#141414" />
           <text x="30" y="15.5" text-anchor="middle" fill="#FFFFFF" font-size="10.5" font-weight="600" class="num">${passPct}% QC</text>
         </g>

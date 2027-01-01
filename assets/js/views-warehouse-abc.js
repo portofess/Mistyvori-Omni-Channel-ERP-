@@ -300,7 +300,34 @@ window.MistyvoriViewsABC = (function () {
               <div class="sim-tile is-dark"><div class="sim-tile-label">Stok Siap Dijual</div><div class="sim-tile-val num">${fmt(activeSim.sellableQty)} pcs</div></div>
             </div>
           </div>
-        ` : ''}
+        ` : `
+          <div class="bento-card" style="margin-bottom:16px">
+            <div class="card-head">
+              <div>
+                <div class="flex-row flex-wrap">
+                  <span class="input-tag">${ico('refresh-cw', 12)} Realtime</span>
+                  <h2 class="card-title">Penerimaan Aktif (Belum Ada PO)</h2>
+                </div>
+                <p class="card-desc">Mulai dari 0 — terbitkan PO terlebih dahulu di tab <strong>Buat PO</strong> lalu lakukan <strong>QC</strong> di tabel bawah.</p>
+              </div>
+              <button type="button" class="btn btn-xs btn-coral" onclick="window.MistyvoriApp.switchSubTab('create_po')">+ Buat PO Baru</button>
+            </div>
+            <div class="bento-row grid-6" style="gap:10px;margin-bottom:0">
+              <div class="sim-tile"><div class="sim-tile-label">PO Produksi</div><div class="sim-tile-val num">0 pcs</div></div>
+              <div class="sim-tile"><div class="sim-tile-label">Barang Diterima</div><div class="sim-tile-val num">0 pcs</div></div>
+              <button type="button" onclick="window.MistyvoriApp.switchSubTab('qc_passed_list')" class="sim-tile is-green" style="text-align:left;border:1.5px solid #86EFAC;cursor:pointer">
+                <div class="flex-between"><span class="sim-tile-label">Lolos Cek (QC)</span><span style="font-size:10px;font-weight:700">Lihat →</span></div>
+                <div class="sim-tile-val num">0 pcs</div>
+              </button>
+              <button type="button" onclick="window.MistyvoriApp.switchSubTab('qc_defect_list')" class="sim-tile is-red" style="text-align:left;border:1.5px solid #FCA5A5;cursor:pointer">
+                <div class="flex-between"><span class="sim-tile-label">Barang Cacat</span><span style="font-size:10px;font-weight:700">Detail →</span></div>
+                <div class="sim-tile-val num">0 pcs</div>
+              </button>
+              <div class="sim-tile is-amber"><div class="sim-tile-label">Kurang Kirim</div><div class="sim-tile-val num">0 pcs</div></div>
+              <div class="sim-tile is-dark"><div class="sim-tile-label">Stok Siap Dijual</div><div class="sim-tile-val num">0 pcs</div></div>
+            </div>
+          </div>
+        `}
 
         <!-- TABLE OF RECEIVING & BATCHES -->
         <div class="bento-card">
@@ -437,6 +464,16 @@ window.MistyvoriViewsABC = (function () {
     // SUB 3: CETAK LABEL BARCODE & LACAK BATCH PRODUKSI
     if (sub === 'barcode') {
       const activePo = state.inboundOrders.find(o => o.id === ui.selectedBarcodePoId) || state.inboundOrders[0];
+      if (!activePo) {
+        return `
+          ${subMenu}
+          <div class="bento-card" style="padding:40px 24px;text-align:center">
+            <h2 class="card-title">Belum Ada Batch Produksi untuk Dicetak Barcode</h2>
+            <p class="card-desc" style="margin:6px auto 14px;max-width:440px">Buat Pesanan Pembelian (PO) terlebih dahulu di tab <strong>Buat PO</strong>, lalu lakukan pemeriksaan di <strong>Terima &amp; QC</strong> untuk mencetak label barcode.</p>
+            <button type="button" class="btn btn-sm btn-coral" onclick="window.MistyvoriApp.switchSubTab('create_po')">+ Buat PO Baru</button>
+          </div>
+        `;
+      }
       const codeVal = `${activePo.sku}-${activePo.batchCode.slice(-5)}`;
       return `
         ${subMenu}
@@ -902,7 +939,7 @@ window.MistyvoriViewsABC = (function () {
             <table class="data-table">
               <thead><tr><th>SKU &amp; Produk</th><th class="text-center">Rak</th><th class="text-right">Sistem</th><th class="text-right">Fisik</th><th class="text-right">Selisih</th><th>Status</th></tr></thead>
               <tbody>
-                ${op.items.map((item, idx) => {
+                ${op.items.length === 0 ? `<tr><td colspan="6" class="text-center text-muted" style="padding:24px">Belum ada data opname. Klik <strong>+ Input → Mulai Sesi</strong> setelah ada barang tersimpan di Lokasi Rak.</td></tr>` : op.items.map((item, idx) => {
                   const diff = item.physicalQty - item.systemQty;
                   const diffCls = diff === 0 ? 'badge-green' : diff < 0 ? 'badge-red' : 'badge-indigo';
                   return `

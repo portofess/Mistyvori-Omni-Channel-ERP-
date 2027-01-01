@@ -74,24 +74,28 @@ window.MistyvoriAI = (function () {
     const ctx = buildContext(state);
 
     if (q.includes('modal') || q.includes('tertahan') || q.includes('90') || q.includes('mati') || q.includes('dead')) {
+      if (!ctx.aging.length) return 'Belum ada data stok masuk di Analisis Stok (saat ini mulai dari Rp0). Mulai buat PO dan selesaikan QC di menu Inbound untuk melihat modal tertahan otomatis.';
       const items = ctx.aging.map(x => `• ${x.product}: ${x.stock} pcs × ${fmtRp(x.hpp)} = ${fmtRp(x.stock * x.hpp)} (${x.ageDays} hari)`).join('\n');
-      return `Total modal tertahan saat ini ${fmtRp(ctx.totalCapital)}, dengan ${fmtRp(ctx.slowCapital90Days)} berada di stok berumur ≥ 90 hari:\n${items}\n\nSaran: Prioritaskan cuci gudang Lana Dress dan bundling Ruma Tunik.`;
+      return `Total modal tertahan saat ini ${fmtRp(ctx.totalCapital)}, dengan ${fmtRp(ctx.slowCapital90Days)} berada di stok berumur ≥ 90 hari:\n${items}\n\nSaran: Prioritaskan cuci gudang stok lama atau paket bundling.`;
     }
     if (q.includes('vendor') || q.includes('konveksi') || q.includes('cacat') || q.includes('reject')) {
       const top = ctx.topDefectVendor;
+      if (!top || Number(top.defectPct) === 0) return 'Belum ada catatan barang cacat pada konveksi saat ini (0%). Data akan otomatis terhitung setelah proses QC di menu Inbound.';
       return `Konveksi dengan tingkat cacat tertinggi adalah ${top.name} (Reject ${top.defectPct}% / ${top.rejected} pcs, Kurang Kirim ${top.shortPct}% / ${top.shortage} pcs).\n\nSaran: Lakukan evaluasi kualitas sebelum menerbitkan PO berikutnya atau ajukan pemotongan tagihan.`;
     }
     if (q.includes('event') || q.includes('pameran') || q.includes('selisih')) {
       return `Pada ${ctx.eventName} (PIC: ${ctx.eventPic}):\n• Dikirim: ${ctx.eventSent} pcs | Terjual: ${ctx.eventSold} pcs | Rusak: ${ctx.eventDamaged} pcs\n• Seharusnya kembali: ${ctx.eventExpectedReturn} pcs | Aktual kembali: ${ctx.eventActualReturn} pcs\n• Selisih: ${ctx.eventVariance} pcs\n\nSilakan audit rincian per SKU di menu Gudang & Event → tab Event.`;
     }
     if (q.includes('pesan ulang') || q.includes('reorder') || q.includes('restock') || q.includes('habis')) {
+      if (!ctx.aging.length) return 'Belum ada data stok di Analisis Stok saat ini. Silakan input PO & QC di menu Inbound terlebih dahulu.';
       const fast = ctx.aging.find(x => x.reorderPoint > 0) || ctx.aging[0];
-      return `Produk prioritas pesan ulang: ${fast.product} (sisa ${fast.stock} pcs, ketahanan ~${fast.daysOfInventory} hari, batas aman ${fast.reorderPoint} pcs). Sebaiknya jangan produksi ulang Lana Dress sebelum stok lama tercairkan.`;
+      return `Produk prioritas pesan ulang: ${fast.product} (sisa ${fast.stock} pcs, ketahanan ~${fast.daysOfInventory} hari, batas aman ${fast.reorderPoint} pcs).`;
     }
     if (q.includes('opname')) {
+      if (!ctx.opnameDiffItems.length) return 'Tidak ada selisih pada sesi Stock Opname saat ini (0 SKU berselisih).';
       return `Terdapat ${ctx.opnameDiffItems.length} SKU berselisih pada sesi Opname terbaru:\n` + ctx.opnameDiffItems.map(i => `• ${i.sku}: Sistem ${i.systemQty} vs Fisik ${i.physicalQty}`).join('\n');
     }
-    return `Ringkasan cepat Mistyvori:\n• Pesanan baru: ${ctx.newOrders} order\n• Modal tertahan: ${fmtRp(ctx.totalCapital)} (≥90 hari: ${fmtRp(ctx.slowCapital90Days)})\n• Selisih event: ${ctx.eventVariance} pcs\n• Vendor cacat tertinggi: ${ctx.topDefectVendor.name} (${ctx.topDefectVendor.defectPct}%)\n\nUntuk jawaban bebas dengan Gemini AI, klik ikon kunci di kanan atas panel ini untuk memasukkan Gemini API key Anda.`;
+    return `Ringkasan cepat Mistyvori:\n• Pesanan baru: ${ctx.newOrders} order\n• Modal tertahan: ${fmtRp(ctx.totalCapital)} (≥90 hari: ${fmtRp(ctx.slowCapital90Days)})\n• Selisih event: ${ctx.eventVariance} pcs\n• Vendor cacat tertinggi: ${ctx.topDefectVendor ? `${ctx.topDefectVendor.name} (${ctx.topDefectVendor.defectPct}%)` : '-'}\n\nUntuk jawaban bebas dengan Gemini AI, klik ikon kunci di kanan atas panel ini untuk memasukkan Gemini API key Anda.`;
   }
 
   async function callGemini(question, state) {

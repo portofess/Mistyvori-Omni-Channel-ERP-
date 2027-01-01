@@ -642,7 +642,7 @@ window.MistyvoriViewsDEF = (function () {
                 <tr><th>Produk &amp; Koleksi</th><th class="text-right">Stok</th><th class="text-right">Modal (HPP / pcs)</th><th class="text-right">Modal Tertahan</th><th class="text-center">Umur Stok</th><th>Status Kecepatan</th><th>Saran Tindakan</th></tr>
               </thead>
               <tbody>
-                ${state.inventoryAgingCore.map(item => {
+                ${state.inventoryAgingCore.length === 0 ? `<tr><td colspan="7" class="text-center text-muted" style="padding:24px">Belum ada stok masuk (Rp0). Lakukan <strong>Buat PO → QC</strong> di menu <strong>Inbound</strong> agar nilai modal tertahan terhitung otomatis.</td></tr>` : state.inventoryAgingCore.map(item => {
                   const held = item.stock * item.hpp;
                   const badgeCls = item.ageDays >= 180 ? 'badge-red' : item.ageDays >= 90 ? 'badge-amber' : 'badge-green';
                   return `
@@ -701,7 +701,7 @@ window.MistyvoriViewsDEF = (function () {
             <table class="data-table">
               <thead><tr><th>Produk</th><th>Kategori Kecepatan</th><th class="text-right">Persentase Terjual</th><th class="text-right">Ketahanan Stok</th><th class="text-right">Batas Pesan Ulang</th><th class="text-right">Nilai Modal</th></tr></thead>
               <tbody>
-                ${state.inventoryAgingCore.map(item => `
+                ${state.inventoryAgingCore.length === 0 ? `<tr><td colspan="6" class="text-center text-muted" style="padding:24px">Belum ada data produk di Analisis Stok.</td></tr>` : state.inventoryAgingCore.map(item => `
                   <tr>
                     <td class="text-bold">${esc(item.product)}</td>
                     <td><span class="badge ${item.ageDays >= 180 ? 'badge-red' : item.ageDays >= 90 ? 'badge-amber' : 'badge-green'}">${esc(item.velocity)}</span></td>
@@ -729,7 +729,7 @@ window.MistyvoriViewsDEF = (function () {
           <div class="form-grid-4">
             <div>
               <label class="form-label">Pilih Produk</label>
-              <select name="product" class="form-control">${state.inventoryAgingCore.map(x => `<option value="${esc(x.product)}">${esc(x.product)} (${fmt(x.stock)} pcs · ${x.ageDays} hari)</option>`).join('')}</select>
+              <select name="product" class="form-control">${(state.inventoryAgingCore.length > 0 ? state.inventoryAgingCore.map(x => `<option value="${esc(x.product)}">${esc(x.product)} (${fmt(x.stock)} pcs · ${x.ageDays} hari)</option>`) : [...new Set(state.catalog.map(c => c.name))].map(n => `<option value="${esc(n)}">${esc(n)}</option>`)).join('')}</select>
             </div>
             <div>
               <label class="form-label">Strategi Tindakan</label>
@@ -759,7 +759,7 @@ window.MistyvoriViewsDEF = (function () {
       <div class="bento-card">
         <div class="card-head"><h2 class="card-title">Daftar Rencana Tindak Lanjut Stok</h2></div>
         <div style="display:flex;flex-direction:column;gap:10px">
-          ${state.stockActionPlans.map(a => `
+          ${state.stockActionPlans.length === 0 ? `<div class="bento-well text-muted text-center" style="padding:20px">Belum ada rencana aksi stok. Klik <strong>+ Input</strong> di atas untuk membuat rencana baru.</div>` : state.stockActionPlans.map(a => `
             <div style="border:1px solid #ECECEF;border-radius:14px;padding:13px 15px" class="flex-between flex-wrap">
               <div>
                 <div class="flex-row"><strong style="font-size:14px">${esc(a.product)}</strong><span class="badge badge-coral">${esc(a.actionType)}</span><span class="badge badge-neutral num">Target ${fmt(a.targetQty)} pcs</span></div>
