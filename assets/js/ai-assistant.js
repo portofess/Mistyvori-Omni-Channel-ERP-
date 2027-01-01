@@ -360,7 +360,9 @@ window.MistyvoriAI = (function () {
     }
 
     // 3. Fallback ringkasan bisnis + pintasan menu utama
-    return `Ringkasan kondisi Mistyvori saat ini:\n• Pesanan baru: **${ctx.newOrders}** dari ${ctx.totalOrders} pesanan\n• Inbound PO: **${ctx.totalInboundPO} PO** (Finish Good: **${fmt(ctx.finishGoodPcs)} pcs**, Minor: **${fmt(ctx.minorDefectPcs)} pcs**, Mayor: **${fmt(ctx.mayorDefectPcs)} pcs**)\n• Modal tertahan: **${fmtRp(ctx.totalCapital)}**\n\nPintasan cepat menu:\n[[Pesanan|orders|process]] [[Inbound → Buat PO|inbound|create_po]] [[Gudang & Event|multiwh|transfer]] [[Kasir (POS)|pos|pos]]\n\n*Tip: Klik ikon kunci (🔑) di kanan atas untuk mengaktifkan **Gemini AI** agar bisa tanya jawab bebas.*`;
+    const hasKey = !!getKey();
+    const tipLine = hasKey ? '' : '\n\n*Tip: Klik ikon kunci (🔑) di kanan atas untuk mengaktifkan **Gemini AI** agar bisa tanya jawab bebas.*';
+    return `Ringkasan kondisi Mistyvori saat ini:\n• Pesanan baru: **${ctx.newOrders}** dari ${ctx.totalOrders} pesanan\n• Inbound PO: **${ctx.totalInboundPO} PO** (Finish Good: **${fmt(ctx.finishGoodPcs)} pcs**, Minor: **${fmt(ctx.minorDefectPcs)} pcs**, Mayor: **${fmt(ctx.mayorDefectPcs)} pcs**)\n• Modal tertahan: **${fmtRp(ctx.totalCapital)}**\n\nPintasan cepat menu:\n[[Pesanan|orders|process]] [[Inbound → Buat PO|inbound|create_po]] [[Gudang & Event|multiwh|transfer]] [[Kasir (POS)|pos|pos]]${tipLine}`;
   }
 
   function buildSystemPrompt(state) {
@@ -401,8 +403,7 @@ Aturan alur penting Mistyvori:
       method: 'POST',
       headers: {
         'x-goog-api-key': key,
-        'Content-Type': 'application/json',
-        'Api-Revision': '2026-05-20'
+        'Content-Type': 'application/json'
       },
       body: JSON.stringify({
         model: MODEL,
@@ -523,8 +524,8 @@ Aturan alur penting Mistyvori:
 
         <div id="ai-drawer-body" class="ai-drawer-body"></div>
 
-        <form class="ai-drawer-foot" onsubmit="window.MistyvoriAI.handleSubmit(event)">
-          <input id="ai-prompt-input" type="text" class="form-control" placeholder="Tanya apa saja (misal: di mana isi pesanan?)..." style="height:38px;font-size:12.5px" />
+        <form class="ai-drawer-foot" autocomplete="off" onsubmit="window.MistyvoriAI.handleSubmit(event)">
+          <input id="ai-prompt-input" type="text" autocomplete="off" class="form-control" placeholder="Tanya apa saja (misal: di mana isi pesanan?)..." style="height:38px;font-size:12.5px" />
           <button type="submit" class="btn btn-coral" style="height:38px;padding:0 14px">${ico('send', 14)}</button>
         </form>
       </aside>
