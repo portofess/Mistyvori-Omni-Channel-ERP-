@@ -9,7 +9,7 @@
 window.MistyvoriAI = (function () {
   const KEY_STORAGE = 'mistyvori_gemini_api_key_v1';
   const CHAT_STORAGE = 'mistyvori_ai_chat_history_v1';
-  const MODEL = 'gemini-4-hydrogen';
+  const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen'];
 
   const PAGE_FILES = {
     dashboard: 'dashboard.html',
@@ -390,6 +390,19 @@ Aturan alur penting Mistyvori:
 - Retur & Tukar: aturan maksimal 2 hari, wajib video unboxing, tarif layanan Rp25.000 (ukuran), Rp30.000 (warna), Rp35.000 (model) + selisih harga.`;
   }
 
+  function extractApiError(status, rawText) {
+    try {
+      const parsed = JSON.parse(rawText || '{}');
+      const msg = parsed?.error?.message || '';
+      if (status === 503) return 'Server Gemini sedang sibuk sementara (503).';
+      if (status === 429) return 'Kuota permintaan menit ini penuh (429). Tunggu sebentar lalu coba lagi.';
+      if (msg.toLowerCase().includes('api key')) return 'API Key Gemini tidak valid atau sudah dinonaktifkan. Cek kembali di ikon kunci.';
+      return `HTTP ${status}${msg ? ' — ' + msg.slice(0, 140) : ''}`;
+    } catch (e) {
+      return `HTTP ${status}${rawText ? ' — ' + rawText.slice(0, 120) : ''}`;
+    }
+  }
+
   async function callGemini(question, state) {
     const key = getKey();
     if (!key) return { text: answerLocally(question, state), source: 'Asisten Lokal (Gratis · Tanpa API Key)' };
@@ -398,50 +411,62 @@ Aturan alur penting Mistyvori:
     const userInput = recentTurns
       ? `Riwayat percakapan terakhir:\n${recentTurns}\n\nPertanyaan pengguna saat ini: ${question}`
       : question;
+    const systemPrompt = buildSystemPrompt(state);
 
-    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-      method: 'POST',
-      headers: {
-        'x-goog-api-key': key,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        system_instruction: buildSystemPrompt(state),
-        input: userInput
-      })
-    });
+    let lastErr = null;
+    for (let mIdx = 0; mIdx < MODELS.length; mIdx++) {
+      const activeModel = MODELS[mIdx];
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+        method: 'POST',
+        headers: {
+          'x-goog-api-key': key,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: activeModel,
+          system_instruction: systemPrompt,
+          input: userInput
+        })
+      });
 
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      throw new Error(`HTTP ${res.status}${errText ? ' — ' + errText.slice(0, 140) : ''}`);
-    }
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        lastErr = new Error(extractApiError(res.status, errText));
+        // Jika model sedang sibuk/overloaded/rate-limit, otomatis coba model cadangan berikutnya
+        if ([429, 500, 502, 503, 504, 404].includes(res.status) && mIdx < MODELS.length - 1) {
+          continue;
+        }
+        throw lastErr;
+      }
 
-    const data = await res.json();
-    let reply = data.output_text || '';
-    if (!reply && Array.isArray(data.steps)) {
-      for (let i = data.steps.length - 1; i >= 0; i--) {
-        const s = data.steps[i];
-        if (s.type === 'model_output' && Array.isArray(s.content)) {
-          const textParts = s.content.filter(c => c.type === 'text' && c.text).map(c => c.text);
-          if (textParts.length) { reply = textParts.join('\n'); break; }
+      const data = await res.json();
+      let reply = data.output_text || '';
+      if (!reply && Array.isArray(data.steps)) {
+        for (let i = data.steps.length - 1; i >= 0; i--) {
+          const s = data.steps[i];
+          if (s.type === 'model_output' && Array.isArray(s.content)) {
+            const textParts = s.content.filter(c => c.type === 'text' && c.text).map(c => c.text);
+            if (textParts.length) { reply = textParts.join('\n'); break; }
+          }
         }
       }
-    }
-    if (!reply && Array.isArray(data.outputs)) {
-      const textParts = data.outputs.filter(o => o.type === 'text' && o.text).map(o => o.text);
-      if (textParts.length) reply = textParts.join('\n');
-    }
-
-    // Jika Gemini menjawab tanpa menyertakan [[...]] padahal pertanyaan cocok dengan sebuah menu, tambahkan link pintasan otomatis di akhir
-    if (reply && !reply.includes('[[') && !reply.includes('.html')) {
-      const autoMatch = findBestMenuMatch(question);
-      if (autoMatch) {
-        reply += `\n\nPintasan langsung: [[Buka ${autoMatch.label}|${autoMatch.menu}|${autoMatch.tab}]]`;
+      if (!reply && Array.isArray(data.outputs)) {
+        const textParts = data.outputs.filter(o => o.type === 'text' && o.text).map(o => o.text);
+        if (textParts.length) reply = textParts.join('\n');
       }
+
+      // Jika Gemini menjawab tanpa menyertakan [[...]] padahal pertanyaan cocok dengan sebuah menu, tambahkan link pintasan otomatis di akhir
+      if (reply && !reply.includes('[[') && !reply.includes('.html')) {
+        const autoMatch = findBestMenuMatch(question);
+        if (autoMatch) {
+          reply += `\n\nPintasan langsung: [[Buka ${autoMatch.label}|${autoMatch.menu}|${autoMatch.tab}]]`;
+        }
+      }
+
+      return { text: reply || 'Tidak ada teks balasan dari Gemini.', source: `Gemini AI (${activeModel})` };
     }
 
-    return { text: reply || 'Tidak ada teks balasan dari Gemini.', source: `Gemini AI (${MODEL})` };
+    throw lastErr || new Error('Semua model Gemini sedang sibuk sementara.');
   }
 
   function renderDrawerContent() {
