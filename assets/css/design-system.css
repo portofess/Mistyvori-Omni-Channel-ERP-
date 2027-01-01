@@ -1617,6 +1617,37 @@ button { cursor: pointer; }
   background: #FAFAFB;
   border-bottom: 1px solid #F0F0F2;
 }
+.ai-key-help {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #71717A;
+}
+.ai-key-help a {
+  color: #F45D2F;
+  font-weight: 700;
+  text-decoration: none;
+}
+.ai-key-help a:hover { text-decoration: underline; }
+.ai-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  margin: 2px 2px;
+  border-radius: 9999px;
+  background: #FDF0EB;
+  border: 1px solid #FAD3C6;
+  color: #E14D21;
+  font-weight: 700;
+  font-size: 11.5px;
+  text-decoration: none;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.ai-nav-link:hover {
+  background: #F45D2F;
+  border-color: #F45D2F;
+  color: #FFFFFF;
+}
 .ai-quick-row {
   display: flex;
   flex-wrap: wrap;
