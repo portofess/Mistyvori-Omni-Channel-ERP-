@@ -1767,6 +1767,305 @@ window.MistyvoriApp = (function () {
 
   document.addEventListener('DOMContentLoaded', init);
 
+  // =========================================================================
+  // AI ACTION EXECUTOR — Shared by Background Auto-Fill & Visual Agent
+  // =========================================================================
+  function aiFindVendor(query) {
+    const q = String(query || '').toLowerCase().trim();
+    if (!q) return null;
+    return state.vendors.find(v => v.id.toLowerCase() === q || v.name.toLowerCase().includes(q) || q.includes(v.name.toLowerCase())) || null;
+  }
+
+  function aiFindCatalog(query) {
+    const q = String(query || '').toLowerCase().trim();
+    if (!q) return null;
+    const exact = state.catalog.find(c => c.sku.toLowerCase() === q);
+    if (exact) return exact;
+    const words = q.split(/\s+/).filter(Boolean);
+    let best = null, bestScore = 0;
+    state.catalog.forEach(c => {
+      const hay = `${c.name} ${c.color} ${c.size} ${c.sku}`.toLowerCase();
+      let score = 0;
+      words.forEach(w => { if (hay.includes(w)) score += w.length + 2; });
+      if (score > bestScore) { bestScore = score; best = c; }
+    });
+    return bestScore >= 4 ? best : null;
+  }
+
+  function aiFindWarehouse(query) {
+    const q = String(query || '').toLowerCase().trim();
+    if (!q) return null;
+    return state.warehouses.find(w => w.id.toLowerCase() === q || w.name.toLowerCase().includes(q)) || null;
+  }
+
+  function aiResolveFormFields(action, fields = {}) {
+    if (action === 'create_po') {
+      const vendor = aiFindVendor(fields.vendorId || fields.vendorName) || state.vendors.find(v => !v.blacklisted) || state.vendors[0];
+      const cat = aiFindCatalog(fields.catalogSku || fields.sku || fields.productName) || state.catalog[0];
+      return {
+        menu: 'inbound', tab: 'create_po',
+        domFields: {
+          vendorId: vendor ? vendor.id : '',
+          catalogSku: cat ? cat.sku : '',
+          poQty: String(Math.max(1, Number(fields.qty || fields.poQty) || 100)),
+          collection: String(fields.collection || 'Raya Collections 2027')
+        },
+        vendor, cat
+      };
+    }
+    if (action === 'create_order') {
+      const cat = aiFindCatalog(fields.sku || fields.productName) || state.catalog[0];
+      const validChannels = ['Shopee', 'TikTok Shop', 'Tokopedia', 'WhatsApp', 'Instagram', 'Website', 'Toko Offline'];
+      const rawCh = String(fields.channel || 'WhatsApp').toLowerCase();
+      const channel = validChannels.find(c => c.toLowerCase().includes(rawCh) || rawCh.includes(c.toLowerCase().split(' ')[0])) || 'WhatsApp';
+      return {
+        menu: 'orders', tab: 'process',
+        domFields: {
+          channel,
+          customer: String(fields.customer || fields.buyerName || 'Pelanggan Baru').trim(),
+          sku: cat ? cat.sku : '',
+          qty: String(Math.max(1, Number(fields.qty) || 1)),
+          courier: String(fields.courier || 'J&T Express')
+        },
+        cat
+      };
+    }
+    if (action === 'add_vendor') {
+      return {
+        menu: 'inbound', tab: 'vendors',
+        domFields: {
+          name: String(fields.name || fields.vendorName || '').trim(),
+          city: String(fields.city || 'Bandung').trim(),
+          specialty: String(fields.specialty || 'Tunik & Dress').trim(),
+          address: String(fields.address || 'Bandung, Jawa Barat').trim(),
+          phone: String(fields.phone || '0812-0000-0000').trim()
+        }
+      };
+    }
+    if (action === 'cancel_order') {
+      const ord = state.orders.find(o => o.id.toLowerCase() === String(fields.orderId || '').toLowerCase() && o.status !== 'Dibatalkan')
+        || state.orders.find(o => o.status !== 'Dibatalkan');
+      return {
+        menu: 'orders', tab: 'cancel',
+        domFields: {
+          orderId: ord ? ord.id : '',
+          reason: String(fields.reason || 'Permintaan pembatalan pelanggan').trim()
+        },
+        ord
+      };
+    }
+    if (action === 'create_transfer') {
+      const fromWh = aiFindWarehouse(fields.fromWh || fields.fromLocation) || state.warehouses.find(w => w.id === 'WH-MAIN') || state.warehouses[0];
+      const toWh = aiFindWarehouse(fields.toWh || fields.toLocation) || state.warehouses.find(w => w.id !== fromWh.id && w.id !== 'WH-TRN') || state.warehouses[1];
+      const cat = aiFindCatalog(fields.sku || fields.productName) || state.catalog[0];
+      return {
+        menu: 'multiwh', tab: 'transfer',
+        domFields: {
+          fromWh: fromWh ? fromWh.id : '',
+          toWh: toWh ? toWh.id : '',
+          sku: cat ? cat.sku : '',
+          sentQty: String(Math.max(1, Number(fields.qty || fields.sentQty) || 10))
+        },
+        fromWh, toWh, cat
+      };
+    }
+    if (action === 'assign_bin') {
+      const binId = String(fields.binId || 'A-01-02').toUpperCase();
+      const bin = state.bins.find(b => b.id.toUpperCase() === binId) || state.bins[0];
+      const cat = aiFindCatalog(fields.catalogSku || fields.sku || fields.productName) || state.catalog[0];
+      return {
+        menu: 'locations', tab: 'putaway',
+        domFields: {
+          binId: bin ? bin.id : 'A-01-02',
+          catalogSku: cat ? cat.sku : '',
+          qty: String(Math.max(0, Number(fields.qty) || 50)),
+          batch: String(fields.batch || 'BTH-2612-AI-01')
+        },
+        bin, cat
+      };
+    }
+    if (action === 'create_exchange') {
+      const cat = aiFindCatalog(fields.newSku || fields.sku || fields.productName) || state.catalog[0];
+      const validTypes = ['Penukaran size', 'Penukaran warna', 'Penukaran model'];
+      const rawT = String(fields.exchangeType || fields.type || 'size').toLowerCase();
+      const exType = rawT.includes('warna') ? validTypes[1] : (rawT.includes('model') ? validTypes[2] : validTypes[0]);
+      return {
+        menu: 'exchange', tab: 'submit',
+        domFields: {
+          channel: String(fields.channel || 'Website'),
+          customer: String(fields.customer || fields.buyerName || 'Pelanggan Retur').trim(),
+          type: exType,
+          newSku: cat ? cat.sku : '',
+          qty: String(Math.max(1, Number(fields.qty) || 1))
+        },
+        cat
+      };
+    }
+    return null;
+  }
+
+  function aiExecuteAction(action, fields = {}) {
+    const resolved = aiResolveFormFields(action, fields);
+    if (!resolved) return { ok: false, error: `Aksi "${action}" tidak dikenali.` };
+
+    if (action === 'create_po') {
+      const { vendor, cat, domFields } = resolved;
+      if (!vendor) return { ok: false, error: 'Vendor tidak ditemukan.' };
+      if (vendor.blacklisted) return { ok: false, error: `Vendor ${vendor.name} sedang BLACKLIST! Pilih vendor lain.` };
+      const poQty = Number(domFields.poQty) || 100;
+      const poId = nextPoNumber();
+      state.inboundOrders.unshift({
+        id: poId, batchCode: `BTH-2612-${cat.sku.slice(0, 3)}-${poId.slice(-2)}`,
+        vendorId: vendor.id, vendorName: vendor.name, sku: cat.sku, productName: cat.name, variant: `${cat.color} · ${cat.size}`,
+        collection: domFields.collection, orderDate: formatTodayId(), receivedDate: '-', isoDate: formatTodayIso(),
+        poQty, receivedQty: poQty, qcPassedQty: poQty, qcRejectedQty: 0, shortageQty: 0, sellableQty: poQty,
+        hppUnit: cat.hpp, targetBin: cat.defaultBin, status: 'Menunggu Barang Datang', inspector: '-', defects: [],
+        shortageNote: 'Dibuat otomatis melalui Tanya AI.'
+      });
+      ui.selectedInboundPoId = poId;
+      saveState(); updateNavigationUI(); renderWorkspace();
+      return {
+        ok: true, menu: 'inbound', tab: 'create_po', recordId: poId,
+        summary: `PO ${poId} berhasil diterbitkan!`,
+        details: [
+          ['Nomor PO', poId],
+          ['Konveksi / Vendor', vendor.name],
+          ['Produk & SKU', `${cat.name} (${cat.color} · ${cat.size}) · ${cat.sku}`],
+          ['Jumlah PO', `${fmt(poQty)} pcs`],
+          ['Rak Tujuan', cat.defaultBin]
+        ]
+      };
+    }
+
+    if (action === 'create_order') {
+      const { cat, domFields } = resolved;
+      const qty = Number(domFields.qty) || 1;
+      const nextNo = String(state.orders.length + 1).padStart(3, '0');
+      const newId = `MV-2612-${nextNo}`;
+      state.orders.unshift({
+        id: newId, channel: domFields.channel, customer: domFields.customer, phone: '-',
+        sku: cat.sku, product: `${cat.name} (${cat.color} · ${cat.size})`, qty, total: cat.sellPrice * qty,
+        status: 'Pesanan Baru', courier: domFields.courier, awb: '', slaHoursLeft: 8.0,
+        orderTime: 'Baru saja (Via Tanya AI)', reserved: true, cancelReason: '', refundStatus: '-'
+      });
+      saveState(); updateNavigationUI(); renderWorkspace();
+      return {
+        ok: true, menu: 'orders', tab: 'process', recordId: newId,
+        summary: `Pesanan ${newId} berhasil disimpan!`,
+        details: [
+          ['No. Pesanan', newId],
+          ['Pembeli', domFields.customer],
+          ['Kanal', domFields.channel],
+          ['Produk & SKU', `${cat.name} (${cat.color} · ${cat.size}) · ${cat.sku}`],
+          ['Jumlah & Total', `${fmt(qty)} pcs · ${fmtRp(cat.sellPrice * qty)}`]
+        ]
+      };
+    }
+
+    if (action === 'add_vendor') {
+      const { domFields } = resolved;
+      if (!domFields.name) return { ok: false, error: 'Nama vendor belum diisi.' };
+      const id = 'VND-' + String(state.vendors.length + 1).padStart(2, '0');
+      state.vendors.unshift({
+        id, name: domFields.name, city: domFields.city, specialty: domFields.specialty,
+        address: domFields.address, phone: domFields.phone, blacklisted: false, blacklistReason: '',
+        totalPO: 0, totalReceived: 0, totalPassed: 0, totalRejected: 0, totalShortage: 0
+      });
+      saveState(); updateNavigationUI(); renderWorkspace();
+      return {
+        ok: true, menu: 'inbound', tab: 'vendors', recordId: id,
+        summary: `Vendor baru ${domFields.name} berhasil ditambahkan!`,
+        details: [
+          ['Kode Vendor', id],
+          ['Nama Konveksi', domFields.name],
+          ['Kota / Spesialis', `${domFields.city} · ${domFields.specialty}`],
+          ['Alamat', domFields.address],
+          ['Nomor HP', domFields.phone]
+        ]
+      };
+    }
+
+    if (action === 'cancel_order') {
+      const { ord, domFields } = resolved;
+      if (!ord) return { ok: false, error: 'Tidak ada pesanan aktif yang bisa dibatalkan.' };
+      ord.status = 'Dibatalkan'; ord.reserved = false; ord.slaHoursLeft = 0;
+      ord.cancelReason = domFields.reason; ord.refundStatus = 'Menunggu Refund';
+      state.fulfillmentTasks = state.fulfillmentTasks.filter(t => t.orderId !== ord.id);
+      saveState(); updateNavigationUI(); renderWorkspace();
+      return {
+        ok: true, menu: 'orders', tab: 'cancel', recordId: ord.id,
+        summary: `Pesanan ${ord.id} berhasil dibatalkan.`,
+        details: [['No. Pesanan', ord.id], ['Alasan', domFields.reason], ['Status Stok', 'Reservasi dilepas otomatis']]
+      };
+    }
+
+    if (action === 'create_transfer') {
+      const { fromWh, toWh, cat, domFields } = resolved;
+      const qty = Number(domFields.sentQty) || 1;
+      if (fromWh.id === toWh.id) return { ok: false, error: 'Lokasi asal dan tujuan tidak boleh sama.' };
+      if (fromWh.totalPcs < qty) return { ok: false, error: `Stok di ${fromWh.name} (${fmt(fromWh.totalPcs)} pcs) belum cukup untuk transfer ${fmt(qty)} pcs.` };
+      fromWh.totalPcs -= qty;
+      const trnWh = state.warehouses.find(w => w.id === 'WH-TRN');
+      if (trnWh) trnWh.totalPcs += qty;
+      const id = `TRF-2026-0${93 + state.transfers.length}`;
+      state.transfers.unshift({
+        id, date: 'Baru saja', fromWh: fromWh.id, fromName: fromWh.name.split(' (')[0], toWh: toWh.id, toName: toWh.name.split(' (')[0],
+        sku: cat.sku, product: `${cat.name} (${cat.color} · ${cat.size})`, sentQty: qty, receivedQty: null,
+        senderPic: 'Via Tanya AI', receiverPic: 'Tim Lokasi Tujuan', status: 'Dalam Perjalanan (Transit)', note: 'Input otomatis melalui Tanya AI'
+      });
+      saveState(); updateNavigationUI(); renderWorkspace();
+      return {
+        ok: true, menu: 'multiwh', tab: 'transfer', recordId: id,
+        summary: `Transfer ${id} (${fmt(qty)} pcs) masuk ke Transit!`,
+        details: [['No. Surat Jalan', id], ['Rute', `${fromWh.name.split(' (')[0]} → ${toWh.name.split(' (')[0]}`], ['Produk', `${cat.sku}`], ['Jumlah', `${fmt(qty)} pcs`]]
+      };
+    }
+
+    if (action === 'assign_bin') {
+      const { bin, cat, domFields } = resolved;
+      const qty = Number(domFields.qty) || 0;
+      if (qty === 0) {
+        bin.sku = null; bin.product = 'Kotak Kosong — Siap Diisi'; bin.color = '-'; bin.size = '-'; bin.qty = 0; bin.batch = '-';
+      } else {
+        bin.sku = cat.sku; bin.product = cat.name; bin.color = cat.color; bin.size = cat.size; bin.qty = qty; bin.batch = domFields.batch;
+      }
+      ui.selectedBinId = bin.id;
+      saveState(); updateNavigationUI(); renderWorkspace();
+      return {
+        ok: true, menu: 'locations', tab: 'putaway', recordId: bin.id,
+        summary: `Lokasi Rak ${bin.id} berhasil diperbarui!`,
+        details: [['Kode Rak', bin.id], ['Produk & SKU', bin.sku ? `${bin.product} (${bin.sku})` : 'Kosong'], ['Jumlah', `${fmt(qty)} pcs`]]
+      };
+    }
+
+    if (action === 'create_exchange') {
+      const { cat, domFields } = resolved;
+      const qty = Number(domFields.qty) || 1;
+      const feeMap = { 'Penukaran size': 25000, 'Penukaran warna': 30000, 'Penukaran model': 35000 };
+      const fee = (feeMap[domFields.type] || 25000) * qty;
+      const id = `EXG-2612-0${state.exchanges.length + 1}`;
+      state.exchanges.unshift({
+        id, orderId: 'MANUAL', channel: domFields.channel, customer: domFields.customer,
+        receivedDate: formatTodayIso(), requestDate: formatTodayIso(), daysElapsed: 0, validWindow: true,
+        type: domFields.type, qty, serviceFee: fee,
+        origSku: cat.sku, origProduct: `${cat.name} (${cat.color} · ${cat.size})`, origPrice: cat.sellPrice,
+        newSku: cat.sku, newProduct: `${cat.name} (${cat.color} · ${cat.size})`, newPrice: cat.sellPrice,
+        priceDiff: 0, totalCustomerPay: fee, videoProof: 'Menunggu unggah video unboxing', photoProof: '-',
+        replacementReserved: true, stage: 'Menunggu Pemeriksaan Barang Kembali', accountingSynced: false, reshipAwb: ''
+      });
+      const retWh = state.warehouses.find(w => w.id === 'WH-RET');
+      if (retWh) retWh.totalPcs += qty;
+      saveState(); updateNavigationUI(); renderWorkspace();
+      return {
+        ok: true, menu: 'exchange', tab: 'submit', recordId: id,
+        summary: `Pengajuan ${id} berhasil dibuat!`,
+        details: [['No. Pengajuan', id], ['Pelanggan', domFields.customer], ['Jenis', domFields.type], ['Jumlah', `${fmt(qty)} pcs`], ['Biaya Layanan', fmtRp(fee)]]
+      };
+    }
+
+    return { ok: false, error: 'Aksi tidak didukung.' };
+  }
+
   return {
     switchMenu, switchSubTab, toggleMobileSidebar, toggleSidebarCollapse, closeModal, showToast,
     toggleRoleMenu, setRole,
@@ -1781,7 +2080,7 @@ window.MistyvoriApp = (function () {
     simSharedSale, submitSafetyStock, retrySyncLog, syncSingleChannel,
     setPosLocation, setPosPayment, addToPosCart, changePosQty, clearPosCart, checkoutPos, submitPosProduct,
     startNewOpname, updateOpnameQty, applyOpnameAdjustments,
-    getState,
+    getState, aiExecuteAction, aiResolveFormFields,
     openAlertsModal, openGuideModal, exportCurrentCSV, resetDemoData
   };
 })();
